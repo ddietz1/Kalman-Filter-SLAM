@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="use_rviz" default="true" description="launch Rviz2 to visualize robot"/>
+  <arg name="use_jsp" default="true" description="publish default joint states of the robot" />
+  <arg name="rviz_config" default="$(find-pkg-share nuturtle_description)/config/load_one.rviz" />
+  <param name="robot_description" command="$(find-pkg-share nuturtle_description)/urdf/turtlebot3_burger.urdf"/>
+  <node pkg="robot_state_publisher" exec="robot_state_publisher" name="robot_state_publisher" output="screen" />
+  <node pkg="joint_state_publisher" exec="joint_state_publisher" name="joint_state_publisher" output="screen" />
+  <group if="$(var use_rviz)">
+    <node
+      pkg="rviz2"
+      exec="rviz2"
+      name="rviz2"
+      output="screen"
+      args="-d $(var rviz_config)"
+      on_exit="shutdown"
+    />
+  </group>
+  <group if "$(var use_jsp)" >
+    <node
+      pkg="jsp"
+      exec="jsp"
+      name="jsp"
+      output="screen"
+      on_exit="shutdown"
+    />
+  </group>
+
+</launch>
