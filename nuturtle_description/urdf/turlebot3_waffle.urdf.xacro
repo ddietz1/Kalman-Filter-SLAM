@@ -1,3 +1,5 @@
+<!-- Modified file to depend on the package nuturtle_description from turtlebot3_description per assignment instructions -->\
+<!-- filenames were modified to match the file structure of this package-->
 <?xml version="1.0" ?>
 <robot name="turtlebot3_waffle" xmlns:xacro="http://ros.org/wiki/xacro">
   <!-- <xacro:include filename="$(find turtlebot3_description)/urdf/common_properties.urdf"/>
