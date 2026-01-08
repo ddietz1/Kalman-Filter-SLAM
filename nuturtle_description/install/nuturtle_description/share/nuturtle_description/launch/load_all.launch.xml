@@ -1,0 +1,40 @@
+<launch>
+  <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml">
+    <arg name="use_rviz" value="false"/>
+    <arg name="use_jsp" value="true"/>
+    <arg name="color" value="purple"/>
+  </include>
+
+  <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml">
+    <arg name="use_rviz" value="false"/>
+    <arg name="use_jsp" value="true"/>
+    <arg name="color" value="red"/>
+  </include>
+
+  <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml">
+    <arg name="use_rviz" value="false"/>
+    <arg name="use_jsp" value="true"/>
+    <arg name="color" value="blue"/>
+  </include>
+
+  <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml">
+    <arg name="use_rviz" value="false"/>
+    <arg name="use_jsp" value="true"/>
+    <arg name="color" value="green"/>
+  </include>
+
+  <node pkg="tf2_ros" exec="static_transform_publisher" output="screen"
+        args="0.25 0 0 0 0 0 nusim/world purple/base_footprint"/>
+
+    <node pkg="tf2_ros" exec="static_transform_publisher" output="screen"
+        args="0 0.5 0 0 0 0 nusim/world red/base_footprint"/>
+
+    <node pkg="tf2_ros" exec="static_transform_publisher" output="screen"
+        args="-0.5 0 0 0 0 0 nusim/world green/base_footprint"/>
+
+    <node pkg="tf2_ros" exec="static_transform_publisher" output="screen"
+        args="0 -1.0 0 0 0 0 nusim/world blue/base_footprint"/>
+
+  <node pkg="rviz2" exec="rviz2" output="screen" args="-d $(find-pkg-share nuturtle_description)/config/basic_all.rviz"/>
+
+</launch>

@@ -1,10 +1,16 @@
+/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/launch/load_all.launch.xml
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/launch/load_one.launch.xml
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/urdf/turlebot3_waffle.urdf.xacro
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/urdf/turtlebot3_waffle_pi.urdf.xacro
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/urdf/turtlebot3_burger.urdf.xacro
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/urdf/common_properties.urdf.xacro
+/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/config/redload_one.rviz
+/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/config/blueload_one.rviz
+/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/config/greenload_one.rviz
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/config/diff_params.yaml
+/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/config/purpleload_one.rviz
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/config/load_one.rviz
+/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/config/basic_all.rviz
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/meshes/waffle_pi_base.stl
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/meshes/burger_base.stl
 /home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/install/nuturtle_description/share/nuturtle_description/meshes/waffle_base.stl
