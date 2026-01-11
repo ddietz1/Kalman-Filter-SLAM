@@ -70,6 +70,34 @@ namespace turtlelib
         return angle;
     }
 
+    void converter() {
+        double angle{};
+        std::string unit{};
+        double converted_normal_angle{};
+        std::string other_unit{};
+        std::cout << "Enter an angle: <angle> <deg|rad>, (CTRL-D to exit)\n" << '\n';
+        std::cin >> angle;
+        std::cin >> unit;
+        while (std::cin)
+        {
+        if (unit == "deg") {
+            converted_normal_angle = deg2rad(angle);
+            converted_normal_angle = normalize_angle(converted_normal_angle);
+            other_unit = "rad";
+        }
+        else if (unit == "rad") {
+            // Normalize first
+            converted_normal_angle = normalize_angle(angle);
+            converted_normal_angle = rad2deg(converted_normal_angle);
+            other_unit = "deg";
+        }
+        else {
+            std::cout << "Invalid input: please enter <angle> <deg|rad>, (CTRL-D to exit)\n" << '\n';
+        }
+        }
+        std::print("{angle}, {unit}, is {converted_normal_angle}, {other_unit}", angle, unit, converted_normal_angle, other_unit);
+    }
+
     /// static_assertions test compile time assumptions.
     /// These tests can provide assurance that your code is correct at compile time!
     static_assert(almost_equal(0, 0), "is_zero failed");
