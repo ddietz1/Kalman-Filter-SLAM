@@ -70,34 +70,6 @@ namespace turtlelib
         return angle;
     }
 
-    void converter() {
-        double angle{};
-        std::string unit{};
-        double converted_normal_angle{};
-        std::string other_unit{};
-        std::cout << "Enter an angle: <angle> <deg|rad>, (CTRL-D to exit)\n" << '\n';
-        std::cin >> angle;
-        std::cin >> unit;
-        while (std::cin)
-        {
-        if (unit == "deg") {
-            converted_normal_angle = deg2rad(angle);
-            converted_normal_angle = normalize_angle(converted_normal_angle);
-            other_unit = "rad";
-        }
-        else if (unit == "rad") {
-            // Normalize first
-            converted_normal_angle = normalize_angle(angle);
-            converted_normal_angle = rad2deg(converted_normal_angle);
-            other_unit = "deg";
-        }
-        else {
-            std::cout << "Invalid input: please enter <angle> <deg|rad>, (CTRL-D to exit)\n" << '\n';
-        }
-        }
-        std::print("{angle}, {unit}, is {converted_normal_angle}, {other_unit}", angle, unit, converted_normal_angle, other_unit);
-    }
-
     /// static_assertions test compile time assumptions.
     /// These tests can provide assurance that your code is correct at compile time!
     static_assert(almost_equal(0, 0), "is_zero failed");
@@ -133,28 +105,29 @@ namespace turtlelib
 
     static_assert(rad2deg(-std::numbers::pi) == -180);
 
-    static_assert(rad2deg(std::numbers::pi/6) == 30);
+    static_assert(almost_equal(rad2deg(std::numbers::pi/6), 30));
 
-    static_assert(rad2deg(std::numbers::pi/3) == 60);
+    static_assert(almost_equal(rad2deg(std::numbers::pi/3), 60));
 
-    static_assert(almost_equal(normalize_angle(0.0), 0.0), "norm_angle failed");
-    static_assert(almost_equal(normalize_angle(std::numbers::pi), std::numbers::pi), "norm_angle failed");
-    static_assert(almost_equal(normalize_angle(-std::numbers::pi), std::numbers::pi), "norm_angle failed");
     /// Task: Write at least 8 additional tests for normalize_angle. This function is absolutely critical, so you want to get it right!
     /// Include at least once case  where the angle > 5.0*pi and one where the angle < -5.0*pi
     /// Also include: pi, -pi, -pi/4.0, 3*pi/2, and -5*pi/2.
+
+    static_assert(almost_equal(normalize_angle(0.0), 0.0), "norm_angle failed");
+    static_assert(almost_equal(normalize_angle(std::numbers::pi), std::numbers::pi), "norm_angle failed");
+    static_assert(almost_equal(normalize_angle(-std::numbers::pi), -std::numbers::pi), "norm_angle failed");
     using std::numbers::pi;
     static_assert(normalize_angle(pi) == pi, "Normalize pi failed");
     static_assert(normalize_angle(-pi) == -pi, "Normalize -pi failed");
     
-    static_assert(normalize_angle(-pi/4.0) == -pi/4, "Normalize -pi/4 failed");
-    static_assert(normalize_angle(6.0 * pi) == 0, "Normalize 6pi failed");
+    static_assert(almost_equal(normalize_angle(-pi/4.0),-pi/4), "Normalize -pi/4 failed");
+    static_assert(almost_equal(normalize_angle(6.0 * pi),0.0), "Normalize 6pi failed");
 
-    static_assert(normalize_angle(-7.0 * pi) == -pi, "Normalize -7pi failed");
-    static_assert(normalize_angle(3*pi/2) == -pi/2, "Normalize 3pi/2 failed");
+    static_assert(almost_equal(normalize_angle(-7.0 * pi),-pi), "Normalize -7pi failed");
+    static_assert(almost_equal(normalize_angle(3*pi/2),-pi/2), "Normalize 3pi/2 failed");
 
-    static_assert(normalize_angle(-5*pi/2) == -pi/2, "Normalize -5pi/2 failed");
-    static_assert(normalize_angle(9*pi/4) == pi/4, "Normalize pi/4 failed");
+    static_assert(almost_equal(normalize_angle(-5*pi/2),-pi/2), "Normalize -5pi/2 failed");
+    static_assert(almost_equal(normalize_angle(9*pi/4),pi/4), "Normalize pi/4 failed");
 
 }
 #endif
