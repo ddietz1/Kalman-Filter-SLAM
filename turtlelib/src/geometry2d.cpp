@@ -33,6 +33,7 @@ Point2D operator+(const Point2D & tail, const Vector2D & disp)
 
 std::istream & operator>>(std::istream & is, Point2D & p)
 {
+    // Chat GPT helped me with the parenthesis bool
     bool parenth = false; //If there is a leading parenthesis, there must be a closing one
     if (is.peek() == '(') {
         is.get();
@@ -68,9 +69,9 @@ std::istream & operator>>(std::istream & is, Point2D & p)
 }
 
 std::istream & operator>>(std::istream & is, Vector2D & v)
-{   // Chat GPT helped me with the parenthesis bool
+{
     bool parenth = false; //If there is a leading parenthesis, there must be a closing one
-    if (is.peek() == '(') {
+    if (is.peek() == '[') {
         is.get();
         parenth = true;
     }
@@ -94,7 +95,7 @@ std::istream & operator>>(std::istream & is, Vector2D & v)
     }
 
     if (parenth) {
-        if (is.peek() != ')') {
+        if (is.peek() != ']') {
             is.setstate(std::ios::failbit);
             return is;
         }
@@ -104,8 +105,10 @@ std::istream & operator>>(std::istream & is, Vector2D & v)
 }
 
 
-// std::ostream & operator<<(std::ostream & os, const Vector2D & v)
-// {
-
-// }
+std::ostream & operator<<(std::ostream & os, const Vector2D & v)
+{
+    os << '[' << v.x << ',' << v.y << ']';
+    return os;
 }
+}
+

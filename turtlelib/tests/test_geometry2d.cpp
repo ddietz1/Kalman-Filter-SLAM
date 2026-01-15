@@ -30,7 +30,23 @@ TEST_CASE("Reads a Point2D from user input stream") {
 
     REQUIRE_THAT(point.x, Catch::Matchers::WithinRel(1.0, 1e-6));
     REQUIRE_THAT(point.y, Catch::Matchers::WithinRel(3.0, 1e-6));
+}
 
+TEST_CASE("Reads a Vector2D from user input stream") {
+    std::istringstream is ("[2.9, 3.4]");
+    Vector2D v;
+    is >> v;
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinRel(2.9, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinRel(3.4, 1e-6));
+}
+
+TEST_CASE("Output a Vector2D as a stream in the form [x, y]") {
+    Vector2D v = {3.5, 1.5};
+    std::ostringstream os;
+    os << v;
+
+    REQUIRE(os.str() == "[3.5,1.5]");
 }
 
 TEST_CASE("Normalize a vector") {

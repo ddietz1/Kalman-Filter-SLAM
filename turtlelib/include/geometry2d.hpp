@@ -98,15 +98,25 @@ namespace turtlelib
     /// \return The normalized vector.
     /// \throws std::invalid_input if in is the zero vector
     Vector2D normalize(Vector2D in);
-}
 
+}
 /// \brief A Formatter for 2D points
 /// The output is "(x, y)"
 /// All floating-point format specifiers are honored and applied to both x and y.
 template<class CharT>
-class std::formatter<turtlelib::Point2D, CharT>
+struct std::formatter<turtlelib::Point2D, CharT> : std::formatter<double, CharT>
 {
-
+    template<typename FormatContext>
+    auto format(const turtlelib::Point2D& p, FormatContext& form) 
+    {
+        auto out = form.out();
+        form = std::format_to(form, "(");
+        form = std::formatter<double, CharT>::format(p.x, form);
+        form = std::format_to(form, ", ");
+        form = std::formatter<double, CharT>::format(p.y, form);
+        form = std::format_to(form, ")");
+        return out;
+    }
 
 
 };
@@ -115,7 +125,18 @@ class std::formatter<turtlelib::Point2D, CharT>
 /// All double format-spec specifiers apply to each number in the vector
 /// The vector is output as [x, y]
 template<class CharT>
-class std::formatter<turtlelib::Vector2D, CharT>
+struct std::formatter<turtlelib::Vector2D, CharT> : std::formatter<double, CharT>
 {
+    template<typename FormatContext>
+    auto format(const turtlelib::Vector2D& v, FormatContext& form)
+    {
+        auto out = form.out;
+        form = std::format_to(form, "[");
+        form = std::formatter<double, CharT>::format(v.x, form);
+        form = std::format_to(form, ", ");
+        form = std::formatter<double, CharT>::format(v.y, form);
+        form = std::format_to(form, "]");
+        return out;
+    }
 };
 #endif
