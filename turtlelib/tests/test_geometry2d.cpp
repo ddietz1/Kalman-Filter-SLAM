@@ -1,11 +1,53 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include "../include/geometry2d.hpp"
-TEST_CASE("Vector2D operator works") {
-    turtlelib::Point2D head = {1.0, 2.0};
-    turtlelib::Point2D tail = {2.0, 3.5};
-    turtlelib::Vector2D vec = head - tail;
+#include <iostream>
+#include <sstream>
+using namespace turtlelib;
+TEST_CASE("Vector2D subtraction works") {
+    Point2D head = {1.0, 2.0};
+    Point2D tail = {2.0, 3.5};
+    Vector2D vec = head - tail;
 
-    REQUIRE_THAT(vec.x, Catch::Matchers::WithinRel(-1.0, 0.01));
-    REQUIRE_THAT(vec.y, Catch::Matchers::WithinRel(-1.5, 0.01));
+    REQUIRE_THAT(vec.x, Catch::Matchers::WithinRel(-1.0, 1e-6));
+    REQUIRE_THAT(vec.y, Catch::Matchers::WithinRel(-1.5, 1e-6));
 }
+
+TEST_CASE("Point2D operator works") {
+    Point2D tail = {1.0, 1.0};
+    Vector2D disp = {3.0, 3.0};
+    Point2D point = tail + disp;
+
+    REQUIRE_THAT(point.x, Catch::Matchers::WithinRel(4.0, 1e-6));
+    REQUIRE_THAT(point.y, Catch::Matchers::WithinRel(4.0, 1e-6));
+
+}
+
+TEST_CASE("Reads a Point2D from user input stream") {
+    std::istringstream is ("(1.0, 3.0)");
+    Point2D point;
+    is >> point;
+
+    REQUIRE_THAT(point.x, Catch::Matchers::WithinRel(1.0, 1e-6));
+    REQUIRE_THAT(point.y, Catch::Matchers::WithinRel(3.0, 1e-6));
+
+}
+
+TEST_CASE("Normalize a vector") {
+    Vector2D in = {4.0, 3.0};
+    Vector2D normal = normalize(in);
+
+    REQUIRE_THAT(normal.x, Catch::Matchers::WithinRel(0.8, 1e-6));
+    REQUIRE_THAT(normal.y, Catch::Matchers::WithinRel(0.6, 1e-6));
+}
+
+TEST_CASE("Throw exception for the zero vector") {
+    Vector2D in = {0.0, 0.0};
+
+    REQUIRE_THROWS_AS(normalize(in), std::invalid_argument);
+}
+
+// TEST_CASE("Outputs a Point2D from a user output stream") {
+//     std::ostringstream os ("(1.0, 2.0)");
+//     Vector2D 
+// }
