@@ -6,6 +6,7 @@
 
 #include<iosfwd>
 #include<geometry2d.hpp>
+#include<format>
 /// NOTE: Include other needed headers here
 
 
@@ -129,10 +130,46 @@ namespace turtlelib
 /// After the optional "unit specifier" all double
 /// format-spec values are accepted and apply to all numbers that
 /// are put into the string
-// template<class CharT>
-// std::formatter<turtlelib::Transform2D, CharT>
-// {
-// };
+template<class CharT>
+struct std::formatter<turtlelib::Transform2D, CharT> : std::formatter<double, CharT>
+{
+    template<typename FormatContext>
+    constexpr auto parse(auto& ctx){
+        bool unit = false;
+        bool rad = true;
+        auto it = ctx.begin();
+        auto end = ctx.end();
+        if(it == end){
+            return it;
+        }
+        if (it != end){
+            if (*it == 'R')
+            {
+                unit = true;
+            }
+            else if (*it == 'D')
+            {
+                unit = true;
+                rad = false;
+            }
+            ++it;
+        }
+        return it;
+    }
+    auto format(const turtlelib::Transform2D& T, auto& ctx) const{
+        turtlelib::Vector2D v = T.translation();
+        double theta = T.rotation();
+        if(unit && rad==false){
+            return std::format_to(ctx.out(), "{<{}> degrees, <{}>, <{}>}", theta, v.x, v.y)
+        }
+        else if(unit && rad){
+            return std::format_to(ctx.out(), "{<{}> radians, <{}>, <{}>}", theta, v.x, v.y)
+        }
+        else{
+            return std::format_to(ctx.out(), "{<{}>, <{}>, <{}>}", theta, v.x, v.y)
+        }
+    }
+};
 
 // /// \brief print the Twist2D as "<w [<unit>], x, y>"
 // /// An R at the beginning of the format-spec makes [<unit>] rad/s

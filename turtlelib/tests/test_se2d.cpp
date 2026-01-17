@@ -83,4 +83,14 @@ TEST_CASE("invert the transformation") {
     REQUIRE_THAT(q.y, Catch::Matchers::WithinRel(1.0, 1e-6));
 }
 
+TEST_CASE("Get the translational and rotational components from the transform") {
+    Transform2D T({1.0, 2.0}, 5.0);
+    Vector2D v = T.translation();
+    double r = T.rotation();
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinRel(1.0, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinRel(2.0, 1e-6));
+    REQUIRE_THAT(r, Catch::Matchers::WithinAbs(5.0, 1e-6));
+}
+
 //Still need Vector

@@ -118,8 +118,8 @@ turtlelib::Vector2D turtlelib::Transform2D::operator()(Vector2D v) const
     const double cos = std::cos(theta_);
     const double sin = std::sin(theta_);
     return {
-        cos * v.x - sin * v.y + trans_.x,
-        sin * v.x + cos * v.y + trans_.y
+        cos * v.x - sin * v.y,
+        sin * v.x + cos * v.y
     };
 }
 
@@ -181,6 +181,16 @@ turtlelib::Transform2D & turtlelib::Transform2D::operator*=(const Transform2D & 
     // Citation Chat GPT, told me about 'this'
     return *this;
 }
+/// \brief multiply two transforms together, returning their composition
+/// \param lhs - the left hand operand
+/// \param rhs - the right hand operand
+/// \return the composition of the two transforms
+/// HINT: This function should be implemented in terms of *=
+turtlelib::Transform2D operator*(turtlelib::Transform2D lhs, const turtlelib::Transform2D & rhs)
+{
+    lhs *= rhs;
+    return lhs;
+}
 
 /// \brief the translational component of the transform
 /// \return the x,y translation
@@ -200,20 +210,151 @@ double turtlelib::Transform2D::rotation() const
 /// Should be able to read input either as:
 ///  "theta [<unit>] dx dy" (i.e., three numbers separated by whitespace, angle assumed to be radians)
 //   "{<angle> [<unit>], <x>, <y>}" (as output by std::format)
-///  "{<angle> [<unit>], <x>, <y>}" (as output by std::format)
 ///  [<unit>] is optional and can be any string without spaces that starts with a d for deg or r for rad
 ///  If [<unit>] is omitted, assume the unit is radians
 std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
 {
-    
+    bool brace = false;
+    bool rad = true;
+    double theta;
+    double dx;
+    double dy;
+    if (is.peek() == '{') {
+        brace = true;
+        is.get();
+    }
+    if (brace == false) {
+        if(!(is >> theta)) {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == 'r') {
+        is.get();
+        while (!(std::isspace(is.peek()))) {
+            is.get();
+        }
+        }
+        else if (is.peek() == 'd') {
+            rad = false;
+            is.get();
+            while (!(std::isspace(is.peek()))) {
+            is.get();
+        }
+        }
+        if (!(is >> dx)) {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (!(is >> dy)) {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+    }
+    else if (brace == true) {
+        if (is.peek() == '<') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (!(is >> theta)) {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == '>') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == 'r') {
+        is.get();
+        while (!(std::isspace(is.peek()))) {
+            is.get();
+        }
+        }
+        else if (is.peek() == 'd') {
+            rad = false;
+            is.get();
+            while (!(std::isspace(is.peek()))) {
+            is.get();
+        }
+        }
+        if (is.peek() == ',') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == '<') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (!(is >> dx)) {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == ',') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == '>') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == ',') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == '<') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (!(is >> dy)) {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == ',') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == '>') {
+            is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+        if (is.peek() == '}') {
+        is.get();
+        }
+        else {
+            is.setstate(std::ios::failbit);
+            return is;
+        }
+    }
 }
-
-/// \brief multiply two transforms together, returning their composition
-/// \param lhs - the left hand operand
-/// \param rhs - the right hand operand
-/// \return the composition of the two transforms
-/// HINT: This function should be implemented in terms of *=
-turtlelib::Transform2D operator*(turtlelib::Transform2D lhs, const turtlelib::Transform2D & rhs);
 
 /// \brief see std::formatter for the Transform2D
 // template<class CharT>

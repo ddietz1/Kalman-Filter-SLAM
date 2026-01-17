@@ -104,21 +104,13 @@ namespace turtlelib
 /// The output is "(x, y)"
 /// All floating-point format specifiers are honored and applied to both x and y.
 template<class CharT>
-struct std::formatter<turtlelib::Point2D, CharT> : std::formatter<double, CharT>
+class std::formatter<turtlelib::Point2D, CharT> : std::formatter<double, CharT>
 {
     template<typename FormatContext>
-    auto format(const turtlelib::Point2D& p, FormatContext& form) 
-    {
-        auto out = form.out();
-        form = std::format_to(form, "(");
-        form = std::formatter<double, CharT>::format(p.x, form);
-        form = std::format_to(form, ", ");
-        form = std::formatter<double, CharT>::format(p.y, form);
-        form = std::format_to(form, ")");
-        return out;
+    auto format(const turtlelib::Point2D& p, FormatContext& ctx) const override {
+        // Citation Theo
+        return std::format_to(ctx.out(), "({}, {})", p.x, p.y)
     }
-
-
 };
 
 /// \brief A formatter for Vector2D
@@ -128,15 +120,8 @@ template<class CharT>
 struct std::formatter<turtlelib::Vector2D, CharT> : std::formatter<double, CharT>
 {
     template<typename FormatContext>
-    auto format(const turtlelib::Vector2D& v, FormatContext& form)
-    {
-        auto out = form.out;
-        form = std::format_to(form, "[");
-        form = std::formatter<double, CharT>::format(v.x, form);
-        form = std::format_to(form, ", ");
-        form = std::formatter<double, CharT>::format(v.y, form);
-        form = std::format_to(form, "]");
-        return out;
+    auto format(const turtlelib::Vector2D& v, FormatContext& ctx) const override {
+        return std::format_to(ctx.out(), "[{}, {}]", v.x, v.y)
     }
 };
 #endif
