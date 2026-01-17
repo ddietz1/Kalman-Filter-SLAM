@@ -10,7 +10,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 
-add_library(turtlelib src/geometry2d.cpp)
+add_library(turtlelib src/geometry2d.cpp src/se2d.cpp)
 
 target_include_directories(turtlelib
         PUBLIC
@@ -69,6 +69,7 @@ if(BUILD_TESTING)
 
     add_executable(turtlelib_tests
             tests/test_geometry2d.cpp
+            tests/test_se2d.cpp
     )
 
     target_link_libraries(turtlelib_tests
