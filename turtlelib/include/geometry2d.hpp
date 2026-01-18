@@ -107,9 +107,9 @@ template<class CharT>
 class std::formatter<turtlelib::Point2D, CharT> : std::formatter<double, CharT>
 {
     template<typename FormatContext>
-    auto format(const turtlelib::Point2D& p, FormatContext& ctx) const override {
+    auto format(const turtlelib::Point2D& p, FormatContext& ctx) const {
         // Citation Theo
-        return std::format_to(ctx.out(), "({}, {})", p.x, p.y)
+        return std::format_to(ctx.out(), "({}, {})", p.x, p.y);
     }
 };
 
@@ -120,8 +120,8 @@ template<class CharT>
 struct std::formatter<turtlelib::Vector2D, CharT> : std::formatter<double, CharT>
 {
     template<typename FormatContext>
-    auto format(const turtlelib::Vector2D& v, FormatContext& ctx) const override {
-        return std::format_to(ctx.out(), "[{}, {}]", v.x, v.y)
+    auto format(const turtlelib::Vector2D& v, FormatContext& ctx) const {
+        return std::format_to(ctx.out(), "[{}, {}]", v.x, v.y);
     }
 };
 #endif

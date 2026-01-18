@@ -133,10 +133,10 @@ namespace turtlelib
 template<class CharT>
 struct std::formatter<turtlelib::Transform2D, CharT> : std::formatter<double, CharT>
 {
+    bool unit = false;
+    bool rad = true;
     template<typename FormatContext>
     constexpr auto parse(auto& ctx){
-        bool unit = false;
-        bool rad = true;
         auto it = ctx.begin();
         auto end = ctx.end();
         if(it == end){
@@ -160,13 +160,13 @@ struct std::formatter<turtlelib::Transform2D, CharT> : std::formatter<double, Ch
         turtlelib::Vector2D v = T.translation();
         double theta = T.rotation();
         if(unit && rad==false){
-            return std::format_to(ctx.out(), "{<{}> degrees, <{}>, <{}>}", theta, v.x, v.y)
+            return std::format_to(ctx.out(), "{<{}> degrees, <{}>, <{}>}", theta, v.x, v.y);
         }
         else if(unit && rad){
-            return std::format_to(ctx.out(), "{<{}> radians, <{}>, <{}>}", theta, v.x, v.y)
+            return std::format_to(ctx.out(), "{<{}> radians, <{}>, <{}>}", theta, v.x, v.y);
         }
         else{
-            return std::format_to(ctx.out(), "{<{}>, <{}>, <{}>}", theta, v.x, v.y)
+            return std::format_to(ctx.out(), "{<{}>, <{}>, <{}>}", theta, v.x, v.y);
         }
     }
 };

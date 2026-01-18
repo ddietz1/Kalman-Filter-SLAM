@@ -354,6 +354,7 @@ std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
             return is;
         }
     }
+    return is;
 }
 
 /// \brief see std::formatter for the Transform2D
