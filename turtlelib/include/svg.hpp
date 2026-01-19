@@ -10,6 +10,8 @@ namespace turtlelib
         Svg();
         void write_header(std::ostream& out);
 
+        void write_footer(std::ostream& out);
+
         void drawPoint(std::ostream& out, Point2D& p, const std::string& color = "black");
 
         void drawVector(std::ostream& out, Point2D& p, Vector2D& v, const std::string& color = "black");

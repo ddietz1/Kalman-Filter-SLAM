@@ -12,10 +12,18 @@ using namespace turtlelib;
 TEST_CASE("Generate an svg file for a transform") {
 
     Svg svg;
-    std::ofstream out("test.svg");
-    std::string name{"frame a"};
-    Transform2D tf({2.0, 3.0}, 4.0);
+    std::ofstream out("/tmp/frames.svg");
+    // std::string name{"frame a"};
+    // Transform2D tf({2.0, 3.0}, 90);
+    Point2D p{1.0, 0.0};
+    Point2D g{0.0, 0.0};
+    Vector2D v{2.0, 0.0};
+    Transform2D tf({0.0, 3.0}, std::numbers::pi * 2);
     svg.write_header(out);
-    svg.coordinateFrame(out, tf, name);
+    svg.drawPoint(out, p, "red");
+    svg.drawPoint(out, g, "green");
+    svg.drawVector(out, p, v);
+    svg.coordinateFrame(out, tf, "frame b");
+    svg.write_footer(out);
     out.close();
 }

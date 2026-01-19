@@ -5,6 +5,7 @@
 #include <cmath>
 #include <vector>
 #include <array>
+#include <numbers>
 
     /// \brief read the Twist2D in the format "<w [<unit>], x, y>" or as "w [<unit>] x y"
     /// The "" are not part of the input.
@@ -27,6 +28,8 @@ namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
         is.setstate(std::ios::failbit);
         return is;
     }
+    // skip whitespace
+    is >> std::ws; // Citation Chat GPT
     // This should take care of the comma as well
     if (is.peek() == 'r') {
         is.get();
@@ -65,6 +68,10 @@ namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
         else {
             is.get();
         }
+    }
+    if (deg) {
+        // convert to radians
+        tw.omega = tw.omega * (std::numbers::pi / 180);
     }
     return is;
 }}
@@ -186,7 +193,7 @@ turtlelib::Transform2D & turtlelib::Transform2D::operator*=(const Transform2D & 
 /// \param rhs - the right hand operand
 /// \return the composition of the two transforms
 /// HINT: This function should be implemented in terms of *=
-turtlelib::Transform2D operator*(turtlelib::Transform2D lhs, const turtlelib::Transform2D & rhs)
+turtlelib::Transform2D turtlelib::operator*(turtlelib::Transform2D lhs, const turtlelib::Transform2D & rhs)
 {
     lhs *= rhs;
     return lhs;
@@ -212,13 +219,12 @@ double turtlelib::Transform2D::rotation() const
 //   "{<angle> [<unit>], <x>, <y>}" (as output by std::format)
 ///  [<unit>] is optional and can be any string without spaces that starts with a d for deg or r for rad
 ///  If [<unit>] is omitted, assume the unit is radians
-std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
+std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D & tf)
 {
     bool brace = false;
     bool rad = true;
+    Vector2D v;
     double theta;
-    double dx;
-    double dy;
     if (is.peek() == '{') {
         brace = true;
         is.get();
@@ -228,6 +234,7 @@ std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
             is.setstate(std::ios::failbit);
             return is;
         }
+        is >> std::ws;
         if (is.peek() == 'r') {
         is.get();
         while (!(std::isspace(is.peek()))) {
@@ -240,12 +247,14 @@ std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
             while (!(std::isspace(is.peek()))) {
             is.get();
         }
+        is >> std::ws;
         }
-        if (!(is >> dx)) {
+        if (!(is >> v.x)) {
             is.setstate(std::ios::failbit);
             return is;
         }
-        if (!(is >> dy)) {
+        is >> std::ws;
+        if (!(is >> v.y)) {
             is.setstate(std::ios::failbit);
             return is;
         }
@@ -269,6 +278,7 @@ std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
             is.setstate(std::ios::failbit);
             return is;
         }
+        is >> std::ws;
         if (is.peek() == 'r') {
         is.get();
         while (!(std::isspace(is.peek()))) {
@@ -282,13 +292,7 @@ std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
             is.get();
         }
         }
-        if (is.peek() == ',') {
-            is.get();
-        }
-        else {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
+        is >> std::ws;
         if (is.peek() == '<') {
             is.get();
         }
@@ -296,14 +300,7 @@ std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
             is.setstate(std::ios::failbit);
             return is;
         }
-        if (!(is >> dx)) {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (is.peek() == ',') {
-            is.get();
-        }
-        else {
+        if (!(is >> v.x)) {
             is.setstate(std::ios::failbit);
             return is;
         }
@@ -321,6 +318,7 @@ std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
             is.setstate(std::ios::failbit);
             return is;
         }
+        is >> std::ws;
         if (is.peek() == '<') {
             is.get();
         }
@@ -328,14 +326,7 @@ std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
             is.setstate(std::ios::failbit);
             return is;
         }
-        if (!(is >> dy)) {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (is.peek() == ',') {
-            is.get();
-        }
-        else {
+        if (!(is >> v.y)) {
             is.setstate(std::ios::failbit);
             return is;
         }
@@ -354,6 +345,10 @@ std::istream & operator>>(std::istream & is, turtlelib::Transform2D & tf)
             return is;
         }
     }
+    if (rad == false) {
+        theta = theta * (std::numbers::pi / 180);
+    }
+    tf = turtlelib::Transform2D(turtlelib::Vector2D{v.x, v.y}, theta);
     return is;
 }
 

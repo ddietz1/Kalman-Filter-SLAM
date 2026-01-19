@@ -104,7 +104,7 @@ namespace turtlelib
 /// The output is "(x, y)"
 /// All floating-point format specifiers are honored and applied to both x and y.
 template<class CharT>
-class std::formatter<turtlelib::Point2D, CharT> : std::formatter<double, CharT>
+struct std::formatter<turtlelib::Point2D, CharT> : std::formatter<double, CharT>
 {
     template<typename FormatContext>
     auto format(const turtlelib::Point2D& p, FormatContext& ctx) const {

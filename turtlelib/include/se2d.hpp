@@ -5,8 +5,9 @@
 
 
 #include<iosfwd>
-#include<geometry2d.hpp>
+#include"geometry2d.hpp"
 #include<format>
+#include<istream>
 /// NOTE: Include other needed headers here
 
 
@@ -135,38 +136,48 @@ struct std::formatter<turtlelib::Transform2D, CharT> : std::formatter<double, Ch
 {
     bool unit = false;
     bool rad = true;
-    template<typename FormatContext>
-    constexpr auto parse(auto& ctx){
-        auto it = ctx.begin();
-        auto end = ctx.end();
-        if(it == end){
-            return it;
-        }
-        if (it != end){
-            if (*it == 'R')
-            {
-                unit = true;
-            }
-            else if (*it == 'D')
-            {
-                unit = true;
-                rad = false;
-            }
-            ++it;
-        }
+    // template<typename FormatContext>
+    constexpr auto parse(std::basic_format_parse_context<CharT>& ctx)
+    {
+    auto it = ctx.begin();
+    auto end = ctx.end();
+
+    // Empty spec: "{}"
+    if (it == end || *it == '}') {
         return it;
     }
-    auto format(const turtlelib::Transform2D& T, auto& ctx) const{
+
+    if (*it == 'R') {
+        unit = true;
+        rad = true;
+        ++it;
+    } else if (*it == 'D') {
+        unit = true;
+        rad = false;
+        ++it;
+    } else {
+        throw std::format_error("invalid format spec for Transform2D (expected R or D)");
+    }
+
+    // After consuming R/D, the next character should be '}'
+    if (it != end && *it != '}') {
+        throw std::format_error("extra characters in Transform2D format spec");
+    }
+
+    return it; // must point at '}'
+    }
+    template<typename FormatContext>
+    auto format(const turtlelib::Transform2D& T, FormatContext& ctx) const{
         turtlelib::Vector2D v = T.translation();
         double theta = T.rotation();
         if(unit && rad==false){
-            return std::format_to(ctx.out(), "{<{}> degrees, <{}>, <{}>}", theta, v.x, v.y);
+            return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
         }
         else if(unit && rad){
-            return std::format_to(ctx.out(), "{<{}> radians, <{}>, <{}>}", theta, v.x, v.y);
+            return std::format_to(ctx.out(), "{{<{}> radians, <{}>, <{}>}}", theta, v.x, v.y);
         }
         else{
-            return std::format_to(ctx.out(), "{<{}>, <{}>, <{}>}", theta, v.x, v.y);
+            return std::format_to(ctx.out(), "{{<{}>, <{}>, <{}>}}", theta, v.x, v.y);
         }
     }
 };

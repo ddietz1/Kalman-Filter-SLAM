@@ -10,7 +10,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 
-add_library(turtlelib src/geometry2d.cpp src/se2d.cpp src/svg.cpp)
+add_library(turtlelib src/geometry2d.cpp src/se2d.cpp src/svg.cpp src/frame_main.cpp)
 
 target_include_directories(turtlelib
         PUBLIC
@@ -23,13 +23,20 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 target_compile_features(turtlelib PUBLIC cxx_std_23)
 
 add_executable(converter src/converter.cpp)
+add_executable(frame_main src/frame_main.cpp)
 
 target_include_directories(converter
         PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+target_include_directories(
+        frame_main
+        PUBLIC
+        include
+)
 
 target_link_libraries(converter turtlelib)
+target_link_libraries(frame_main turtlelib)
 
 target_compile_features(converter PRIVATE cxx_std_23)
 

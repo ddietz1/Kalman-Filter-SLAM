@@ -17,6 +17,27 @@ TEST_CASE("Read the Twist2D in the proper format and remove the twist characters
     REQUIRE_THAT(tw.y, Catch::Matchers::WithinRel(3.0, 1e-6));
 }
 
+TEST_CASE("Read a Transform2D in the proper format") {
+    std::istringstream is1 ("3.0 deg 2.0 4.0");
+    std::istringstream is2 ("{<9.0> rad, <2.0>, <3.0>}");
+    Transform2D tf;
+    Transform2D tf2;
+    is1 >> tf;
+    is2 >> tf2;
+    double angle = tf.rotation();
+    Vector2D trans = tf.translation();
+    double angle1 = tf2.rotation();
+    Vector2D trans1 = tf2.translation();
+    
+    REQUIRE_THAT(angle, Catch::Matchers::WithinAbs(3.0, 1e-6));
+    REQUIRE_THAT(trans.x, Catch::Matchers::WithinAbs(2.0, 1e-6));
+    REQUIRE_THAT(trans.y, Catch::Matchers::WithinAbs(4.0, 1e-6));
+
+    REQUIRE_THAT(angle1, Catch::Matchers::WithinAbs(9.0, 1e-6));
+    REQUIRE_THAT(trans1.x, Catch::Matchers::WithinAbs(2.0, 1e-6));
+    REQUIRE_THAT(trans1.y, Catch::Matchers::WithinAbs(3.0, 1e-6));
+}
+
 TEST_CASE("Create an ID transformation") {
     Transform2D T;
     Point2D p{1.0, 1.0};
@@ -78,9 +99,11 @@ TEST_CASE("invert the transformation") {
     Transform2D t = T.inv();
     Point2D p{1.0, -1.0};
     Point2D q = t(p);
+    double angle = t.rotation();
 
     REQUIRE_THAT(q.x, Catch::Matchers::WithinRel(-2.0, 1e-6));
     REQUIRE_THAT(q.y, Catch::Matchers::WithinRel(1.0, 1e-6));
+    REQUIRE_THAT(angle, Catch::Matchers::WithinAbs(-std::numbers::pi / 2, 1e-6));
 }
 
 TEST_CASE("Get the translational and rotational components from the transform") {
@@ -91,6 +114,19 @@ TEST_CASE("Get the translational and rotational components from the transform") 
     REQUIRE_THAT(v.x, Catch::Matchers::WithinRel(1.0, 1e-6));
     REQUIRE_THAT(v.y, Catch::Matchers::WithinRel(2.0, 1e-6));
     REQUIRE_THAT(r, Catch::Matchers::WithinAbs(5.0, 1e-6));
+}
+
+TEST_CASE("Test Transform multiplication") {
+    Transform2D T({1.0, 2.0}, std::numbers::pi);
+    Transform2D T2({4.0, 3.0}, std::numbers::pi / 2);
+    Transform2D T3 = T * T2;
+
+    Vector2D v = T3.translation();
+    double angle = T3.rotation();
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinAbs(-3.0, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinAbs(-1.0, 1e-6));
+    REQUIRE_THAT(angle, Catch::Matchers::WithinRel(3*std::numbers::pi / 2, 1e-6));
 }
 
 //Still need Vector
