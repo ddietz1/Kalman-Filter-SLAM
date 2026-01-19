@@ -16,10 +16,16 @@ int main()
     Transform2D Tab;
     Transform2D Tbc;
     std::cerr << "Enter a transform in the following format: theta [<unit>] dx dy OR {<angle> [<unit>], <x>, <y>}" << '\n';
-    std::cin >> Tab;
+    if (!(std::cin >> Tab)) {
+    std::cerr << "Failed to read Tab\n";
+    return 1;
+    }
     std::cerr << "Enter aother transform in the same format: theta [<unit>] dx dy OR {<angle> [<unit>], <x>, <y>}" << '\n';
-    std::cin >> Tbc;
-    
+    // std::cin >> Tbc;
+    if (!(std::cin >> Tbc)) {
+    std::cerr << "Failed to read Tab\n";
+    return 1;
+    }
     // Compute other frames
     // Use inv for Tba and Tcb
     Transform2D Tba = Tab.inv();
@@ -34,9 +40,9 @@ int main()
 
     Transform2D Tc = Ta * Tac;
 
-    std::cout << std::format("Tab is {}", Tab);
+    std::cout << std::format("Tab is {:R}", Tab);
     // std::cout << std::format("Tba is {}", Tba);
-    // std::cout << std::format("Tbc is {}", Tbc);
+    std::cout << std::format("Tbc is {:D}", Tbc);
     // std::cout << std::format("Tcb is {}", Tcb);
     // std::cout << std::format("Tac is {}", Tac);
     // std::cout << std::format("Tca is {}", Tca);

@@ -162,13 +162,13 @@ struct std::formatter<turtlelib::Transform2D, CharT>
         turtlelib::Vector2D v = T.translation();
         double theta = T.rotation();
         if(unit && rad==false){
-            return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
+            return std::format_to(ctx.out(), "{{<{:.5f}> degrees, <{:.5f}>, <{:.5f}>}}", theta, v.x, v.y);
         }
         else if(unit && rad){
-            return std::format_to(ctx.out(), "{{<{}> radians, <{}>, <{}>}}", theta, v.x, v.y);
+            return std::format_to(ctx.out(), "{{<{:.5f}> radians, <{:.5f}>, <{:.5f}>}}", theta, v.x, v.y);
         }
         else{
-            return std::format_to(ctx.out(), "{{<{}>, <{}>, <{}>}}", theta, v.x, v.y);
+            return std::format_to(ctx.out(), "{{<{:.5f}>, <{:.5f}>, <{:.5f}>}}", theta, v.x, v.y);
         }
     }
 };

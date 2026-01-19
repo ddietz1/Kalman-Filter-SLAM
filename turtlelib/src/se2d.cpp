@@ -235,15 +235,13 @@ std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D &
             return is;
         }
         is >> std::ws;
-        if (is.peek() == 'r') {
-        is.get();
+        if (is.peek() == 'r' || is.peek() == 'R') {
         while (!(std::isspace(is.peek()))) {
             is.get();
         }
         }
-        else if (is.peek() == 'd') {
+        else if (is.peek() == 'd' || is.peek() == 'D') {
             rad = false;
-            is.get();
             while (!(std::isspace(is.peek()))) {
             is.get();
         }
@@ -279,15 +277,13 @@ std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D &
             return is;
         }
         is >> std::ws;
-        if (is.peek() == 'r') {
-        is.get();
+        if (is.peek() == 'r' || is.peek() == 'R') {
         while (!(std::isspace(is.peek()))) {
             is.get();
         }
         }
-        else if (is.peek() == 'd') {
+        else if (is.peek() == 'd' || is.peek() == 'D') {
             rad = false;
-            is.get();
             while (!(std::isspace(is.peek()))) {
             is.get();
         }

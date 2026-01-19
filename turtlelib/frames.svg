@@ -19,20 +19,20 @@
 <text x="408" y="528">{frame T_a}</text>
 </g>
 <g>
-<line x1="216" x2="408" y1="528" y2="528" stroke="red" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
-<line x1="408" x2="408" y1="336" y2="528" stroke="green" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
-<text x="408" y="528">{frame T_b}</text>
+<line x1="264" x2="456" y1="624.018" y2="624" stroke="red" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
+<line x1="455.982" x2="456" y1="432" y2="624" stroke="green" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
+<text x="456" y="624">{frame T_b}</text>
 </g>
 <g>
-<line x1="531.415" x2="408" y1="380.919" y2="528" stroke="red" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
-<line x1="555.081" x2="408" y1="651.415" y2="528" stroke="green" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
-<text x="408" y="528">{frame T_c}</text>
+<line x1="407.973" x2="407.991" y1="336.004" y2="528.004" stroke="red" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
+<line x1="599.991" x2="407.991" y1="527.987" y2="528.004" stroke="green" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
+<text x="407.991" y="528.004">{frame T_c}</text>
 </g>
 <circle cx="504" cy="624" r="3" stroke="purple" fill="purple" stroke-width="1" />
-<circle cx="312" cy="432" r="3" stroke="brown" fill="brown" stroke-width="1" />
-<circle cx="543.248" cy="516.167" r="3" stroke="orange" fill="orange" stroke-width="1" />
-<line x1="168" x2="408" y1="288" y2="528" stroke="brown" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
-<line x1="340.118" x2="408" y1="460.118" y2="528" stroke="black" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
-<line x1="168" x2="408" y1="288" y2="528" stroke="purple" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
-<line x1="69.8803" x2="408" y1="557.582" y2="528" stroke="orange" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
+<circle cx="359.991" cy="528.009" r="3" stroke="brown" fill="brown" stroke-width="1" />
+<circle cx="503.982" cy="431.996" r="3" stroke="orange" fill="orange" stroke-width="1" />
+<line x1="215.978" x2="408" y1="288.018" y2="528" stroke="brown" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
+<line x1="348.022" x2="408" y1="453.042" y2="528" stroke="black" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
+<line x1="215.978" x2="408" y1="288.018" y2="528" stroke="purple" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
+<line x1="168.036" x2="408" y1="720.044" y2="528" stroke="orange" stroke-width="5" marker-start="url(#Arrow1Sstart)" />
 </svg>
