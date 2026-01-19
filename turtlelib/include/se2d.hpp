@@ -132,42 +132,33 @@ namespace turtlelib
 /// format-spec values are accepted and apply to all numbers that
 /// are put into the string
 template<class CharT>
-struct std::formatter<turtlelib::Transform2D, CharT> : std::formatter<double, CharT>
+struct std::formatter<turtlelib::Transform2D, CharT>
 {
+    std::formatter<float, CharT> float_formattter;
     bool unit = false;
     bool rad = true;
     // template<typename FormatContext>
-    constexpr auto parse(std::basic_format_parse_context<CharT>& ctx)
+    constexpr auto parse(auto& ctx)
     {
     auto it = ctx.begin();
     auto end = ctx.end();
 
     // Empty spec: "{}"
-    if (it == end || *it == '}') {
-        return it;
-    }
-
-    if (*it == 'R') {
-        unit = true;
-        rad = true;
+    while(it != end && *it != '}') {
+        if(*it == 'D' || *it == 'd') {
+            unit = true;
+            rad = false;
+        }
+        else if (*it == 'R' || *it == 'r') {
+            unit = true;
+            rad = true;
+        }
         ++it;
-    } else if (*it == 'D') {
-        unit = true;
-        rad = false;
-        ++it;
-    } else {
-        throw std::format_error("invalid format spec for Transform2D (expected R or D)");
+    }
+    return it;
     }
 
-    // After consuming R/D, the next character should be '}'
-    if (it != end && *it != '}') {
-        throw std::format_error("extra characters in Transform2D format spec");
-    }
-
-    return it; // must point at '}'
-    }
-    template<typename FormatContext>
-    auto format(const turtlelib::Transform2D& T, FormatContext& ctx) const{
+    auto format(const turtlelib::Transform2D& T, auto & ctx) const{
         turtlelib::Vector2D v = T.translation();
         double theta = T.rotation();
         if(unit && rad==false){
@@ -190,8 +181,39 @@ struct std::formatter<turtlelib::Transform2D, CharT> : std::formatter<double, Ch
 // /// After the optional "unit specifier" all double
 // /// format-spec values are accepted and apply to all numbers inserted
 // /// into the string.
-// template<class CharT>
-// std::formatter<turtlelib::Twist2D, CharT>
-// {
-// };
+template<class CharT>
+struct std::formatter<turtlelib::Twist2D, CharT>
+{
+    std::formatter<float, CharT> float_formatter;
+    bool deg = false;
+    bool unit = false;
+    constexpr auto parse(auto & ctx) {
+        auto it = ctx.begin();
+        auto end = ctx.end();
+        while (it != end && *it != '}') {
+            if (*it == 'D' || *it == 'd') {
+                // Set unit for formater:
+                deg = true;
+                unit = true;
+            }
+            else if (*it == 'R' || *it == 'r') {
+                deg = false;
+                unit = true;
+            }
+            ++it;
+        }
+        return it;
+    }
+    auto format(const turtlelib::Twist2D & tw, auto & fmt_ctx) const {
+        if (deg && unit) {
+            return std::format_to(fmt_ctx.out(), "<{:.5f} deg/s, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
+        }
+        else if (deg == false && unit){
+            return std::format_to(fmt_ctx.out(), "<{:.5f} rad/s, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
+        }
+        else {
+            return std::format_to(fmt_ctx.out(), "<{:.5f}, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
+        }
+    }
+};
 #endif

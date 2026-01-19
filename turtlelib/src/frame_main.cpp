@@ -34,12 +34,16 @@ int main()
 
     Transform2D Tc = Ta * Tac;
 
-    // std::cout << std::format("Tab is {}", Tab);
+    std::cout << std::format("Tab is {}", Tab);
     // std::cout << std::format("Tba is {}", Tba);
     // std::cout << std::format("Tbc is {}", Tbc);
     // std::cout << std::format("Tcb is {}", Tcb);
     // std::cout << std::format("Tac is {}", Tac);
     // std::cout << std::format("Tca is {}", Tca);
+
+    Twist2D tw{1.0, 2.0, 3.0};
+
+    std::cout << std::format("Twist is {}", tw);
 
     Point2D p{};
 

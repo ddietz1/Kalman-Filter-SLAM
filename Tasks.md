@@ -15,6 +15,6 @@ Task B.4
 Task B.5
 Task B.6 - still need some tests
 Task B.7
-Task B.8 - need to do some more testing and fix formatter for Transform2D
+Task B.8 - need to do some more testing
 Task C.1
 
