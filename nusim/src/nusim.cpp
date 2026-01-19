@@ -13,7 +13,12 @@ public:
     nusimulator()
     : Node("NuSimulator"), timestep_(0)
     {
+        // Specify parameters
         this->declare_parameter<double>("rate", 100.0);
+        this->declare_parameter<double>("x0, 0.0");
+        this->declare_parameter<double>("y0, 0.0");
+        this->declare_parameter<double>("theta0, 0.0");
+
         double Hz_ = this->get_parameter("rate").as_double();
         auto period = std::chrono::duration<double>(1.0 / Hz_);
         publisher_ = this->create_publisher<std_msgs::msg::UInt64>("~/timestep", 10);
@@ -26,6 +31,7 @@ public:
         
         reset_srv_ = this->create_service<std_srvs::srv::Empty>(
             "~/reset_timestep",
+            // Citation [1] - geeksforgeeks
             std::bind(
                 &nusimulator::reset_service_callback, this,
                 std::placeholders::_1,
