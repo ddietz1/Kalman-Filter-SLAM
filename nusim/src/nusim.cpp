@@ -77,7 +77,7 @@ public:
 
     obstacle_x = this->get_parameter("obstacles.x").as_double_array();
     obstacle_y = this->get_parameter("obstacles.y").as_double_array();
-    
+
     // Citation [2]
     auto period = std::chrono::duration<double>(1.0 / Hz_);
     // End Citation

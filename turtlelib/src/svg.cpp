@@ -15,7 +15,7 @@ namespace turtlelib
     Svg::Svg()
     {
     }
-
+    // Citation [4]
     Point2D Svg::point_to_svg(Point2D& p)
     {
         double x_svg = frame_x0 + p.x * pixel_per_in;
@@ -23,6 +23,7 @@ namespace turtlelib
         Point2D p_svg{x_svg, y_svg};
         return p_svg;
     }
+    // End Citation
 
     Vector2D Svg::vec_to_svg(Vector2D& v)
     {
@@ -33,7 +34,7 @@ namespace turtlelib
     }
     void Svg::write_header(std::ostream& out)
     {
-        // Citation, had ChatGPT format this for me
+        // Citation [4]
         // Header line
         out << "<svg width=\"8.500000in\" height=\"11.000000in\" "
             << "viewBox=\"0 0 816.000000 1056.000000\" "
@@ -55,6 +56,7 @@ namespace turtlelib
         out << "    </marker>\n";
         out << "</defs>\n";
     }
+        // End Citation
 
     void Svg::write_footer(std::ostream& out)
     {
@@ -63,7 +65,7 @@ namespace turtlelib
 
     void Svg::drawPoint(std::ostream& out, Point2D& p, const std::string& color)
     {
-        // Citation Chat GPT
+        // Citation [4]
         Point2D p_svg = point_to_svg(p);
         out << "<circle cx=\"" << p_svg.x
         << "\" cy=\"" << p_svg.y
@@ -72,6 +74,7 @@ namespace turtlelib
         << "\" fill=\"" << color
         << "\" stroke-width=\"1\" />\n";
     }
+        // End Citation [4]
 
     void Svg::drawVector(std::ostream& out, Point2D& p, Vector2D& v, const std::string& color)
     {
@@ -100,7 +103,6 @@ namespace turtlelib
         Vector2D vec = tf.translation(); // will be x2 and y2 for both vectors
         Point2D tail{vec.x, vec.y};
 
-        double angle = tf.rotation();
         double vector_len{2.0}; 
 
         // We know that the x axis vector starts at (6, 0)

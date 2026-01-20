@@ -7,18 +7,9 @@
 #include <array>
 #include <numbers>
 
-    /// \brief read the Twist2D in the format "<w [<unit>], x, y>" or as "w [<unit>] x y"
-    /// The "" are not part of the input.
-    /// The [<unit>] is optional and can be any string without spaces that starts with an r
-    /// (for rad/s) and any string without spaces that starts with a d for deg/s)
-    /// If the unit is omitted, assume rad/s.
-    /// \param is [in/out] the istream to read from
-    /// \param tw [out] the twist read from the stream
-    /// \returns the istream is with the twist characters removed
 namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
 {
     bool carrot = false;
-    bool rad = true;
     bool deg = false;
     if (is.peek() == '<') {
         is.get();
@@ -28,8 +19,8 @@ namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
         is.setstate(std::ios::failbit);
         return is;
     }
-    // skip whitespace
-    is >> std::ws; // Citation Chat GPT
+    // Citation [4]
+    is >> std::ws;  // skip whitespace
     // This should take care of the comma as well
     if (is.peek() == 'r') {
         is.get();
@@ -37,9 +28,9 @@ namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
             is.get();
         }
     }
+    // End Citation
     else if (is.peek() == 'd')
     {
-        rad = false;
         deg = true;
         is.get();
         while (!(std::isspace(is.peek()))) {
@@ -185,8 +176,9 @@ turtlelib::Transform2D & turtlelib::Transform2D::operator*=(const Transform2D & 
     trans_.y += rhs_rotated.y;
     theta_ += rhs.theta_;
 
-    // Citation Chat GPT, told me about 'this'
+    // Citation [4]
     return *this;
+    // End Citation
 }
 /// \brief multiply two transforms together, returning their composition
 /// \param lhs - the left hand operand
@@ -213,12 +205,6 @@ double turtlelib::Transform2D::rotation() const
     return theta_;
 }
 
-/// \brief Read a transformation from stdin
-/// Should be able to read input either as:
-///  "theta [<unit>] dx dy" (i.e., three numbers separated by whitespace, angle assumed to be radians)
-//   "{<angle> [<unit>], <x>, <y>}" (as output by std::format)
-///  [<unit>] is optional and can be any string without spaces that starts with a d for deg or r for rad
-///  If [<unit>] is omitted, assume the unit is radians
 std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D & tf)
 {
     bool brace = false;
@@ -347,7 +333,3 @@ std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D &
     tf = turtlelib::Transform2D(turtlelib::Vector2D{v.x, v.y}, theta);
     return is;
 }
-
-/// \brief see std::formatter for the Transform2D
-// template<class CharT>
-// friend struct std::formatter<Transform2D, CharT>;

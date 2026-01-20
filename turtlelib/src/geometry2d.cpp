@@ -33,12 +33,13 @@ Point2D operator+(const Point2D & tail, const Vector2D & disp)
 
 std::istream & operator>>(std::istream & is, Point2D & p)
 {
-    // Chat GPT helped me with the parenthesis bool
+    // Citation [3]
     bool parenth = false; //If there is a leading parenthesis, there must be a closing one
     if (is.peek() == '(') {
         is.get();
         parenth = true;
     }
+    // End Citation
 
     //read the x value
     if (!(is >> p.x)) {
