@@ -1,1 +1,2 @@
 [1] https://www.geeksforgeeks.org/cpp/bind-function-placeholders-c/
+[2] ChatGPT. OpenAI. Used on 01/20/2026. Transcript is in ./chatgpt/transcript1.txt

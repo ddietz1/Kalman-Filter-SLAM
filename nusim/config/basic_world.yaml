@@ -6,3 +6,8 @@
     theta0: 1.28
     arena_x_length: 11.0
     arena_y_length: 11.0
+    obstacles.r: 0.3
+    obstacles.z: 0.25
+    obstacles.x: [1.0, -2.5, 3.9, 4.5]
+    obstacles.y: [-2.8, 1.0, 3.9, 4.5]
+

@@ -3,7 +3,7 @@
 <package format="3">
   <name>nuturtle_description</name>
   <version>0.2.6</version>
-  <description>TODO: Package description</description>
+  <description>Library for arithmetic operations for Points, Vectors, Twists, and Transforms</description>
   <maintainer email="Derekdietz25@gmail.com">Derek</maintainer>
   <license>APLv2</license>
 

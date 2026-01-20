@@ -7,17 +7,18 @@
 #include <numbers>
 using namespace turtlelib;
 
-TEST_CASE("Read the Twist2D in the proper format and remove the twist characters") {
+
+TEST_CASE("Read the Twist2D in the proper format and remove the twist characters", "[Twist]") { // Derek, Dietz
     std::istringstream is ("<1.0 deg, 2.0, 3.0>");
     Twist2D tw;
     is >> tw;
 
-    REQUIRE_THAT(tw.omega, Catch::Matchers::WithinRel(1.0, 1e-6));
+    REQUIRE_THAT(tw.omega, Catch::Matchers::WithinRel(1.0 * std::numbers::pi / 180, 1e-6));
     REQUIRE_THAT(tw.x, Catch::Matchers::WithinRel(2.0, 1e-6));
     REQUIRE_THAT(tw.y, Catch::Matchers::WithinRel(3.0, 1e-6));
 }
 
-TEST_CASE("Read a Transform2D in the proper format") {
+TEST_CASE("Read a Transform2D in the proper format") { // Derek, Dietz
     std::istringstream is1 ("3.0 deg 2.0 4.0");
     std::istringstream is2 ("{<9.0> rad, <2.0>, <3.0>}");
     Transform2D tf;
@@ -29,7 +30,7 @@ TEST_CASE("Read a Transform2D in the proper format") {
     double angle1 = tf2.rotation();
     Vector2D trans1 = tf2.translation();
     
-    REQUIRE_THAT(angle, Catch::Matchers::WithinAbs(3.0, 1e-6));
+    REQUIRE_THAT(angle, Catch::Matchers::WithinAbs(3.0 * std::numbers::pi / 180, 1e-6));
     REQUIRE_THAT(trans.x, Catch::Matchers::WithinAbs(2.0, 1e-6));
     REQUIRE_THAT(trans.y, Catch::Matchers::WithinAbs(4.0, 1e-6));
 
@@ -38,7 +39,7 @@ TEST_CASE("Read a Transform2D in the proper format") {
     REQUIRE_THAT(trans1.y, Catch::Matchers::WithinAbs(3.0, 1e-6));
 }
 
-TEST_CASE("Create an ID transformation") {
+TEST_CASE("Create an ID transformation", "[Transform]") { // Derek, Dietz
     Transform2D T;
     Point2D p{1.0, 1.0};
     Point2D q = T(p);
@@ -48,7 +49,7 @@ TEST_CASE("Create an ID transformation") {
 
 }
 
-TEST_CASE("Create a transformation that is a pure translation") {
+TEST_CASE("Create a transformation that is a pure translation", "[Transform]") { // Derek, Dietz
     Transform2D T({2.0, 2.0});
     Point2D p{1.0, 1.0};
     Point2D q = T(p);
@@ -57,7 +58,7 @@ TEST_CASE("Create a transformation that is a pure translation") {
     REQUIRE_THAT(q.y, Catch::Matchers::WithinRel(3.0, 1e-6));
 }
 
-TEST_CASE("Create a transformation that is a pure rotation 90 deg about z axis") {
+TEST_CASE("Create a transformation that is a pure rotation 90 deg about z axis", "[Transform]") { // Derek, Dietz
     Transform2D T(std::numbers::pi / 2);
     Vector2D v{1.0, 0.0};
     Vector2D c = T(v);
@@ -66,7 +67,7 @@ TEST_CASE("Create a transformation that is a pure rotation 90 deg about z axis")
     REQUIRE_THAT(c.y, Catch::Matchers::WithinRel(1.0, 1e-6));
 }
 
-TEST_CASE("Create a transformation that is a pure rotation -180 deg about z axis") {
+TEST_CASE("Create a transformation that is a pure rotation -180 deg about z axis", "[Transform]") { // Derek, Dietz
     Transform2D T(-std::numbers::pi);
     Vector2D v{1.0, 0.0};
     Vector2D c = T(v);
@@ -75,7 +76,7 @@ TEST_CASE("Create a transformation that is a pure rotation -180 deg about z axis
     REQUIRE_THAT(c.y, Catch::Matchers::WithinAbs(0.0, 1e-6));
 }
 
-TEST_CASE("Create a transformation with a translational and rotational component") {
+TEST_CASE("Create a transformation with a translational and rotational component", "[Transform]") { // Derek, Dietz
     Transform2D T({1.5, 3.0}, std::numbers::pi / 2);
     Point2D p{1.0, 2.0};
     Point2D c = T(p);
@@ -84,7 +85,7 @@ TEST_CASE("Create a transformation with a translational and rotational component
     REQUIRE_THAT(c.y, Catch::Matchers::WithinRel(4.0, 1e-6));
 }
 
-TEST_CASE("apply a transformation to a Twist2D") {
+TEST_CASE("apply a transformation to a Twist2D", "[Transform]") { // Derek, Dietz
     Twist2D t{1.0, 1.0, 2.0};
     Transform2D T({1.0, -1.0}, std::numbers::pi / 2);
     Twist2D out = T(t);
@@ -94,7 +95,7 @@ TEST_CASE("apply a transformation to a Twist2D") {
     REQUIRE_THAT(out.y, Catch::Matchers::WithinAbs(0.0, 1e-6));
 }
 
-TEST_CASE("invert the transformation") {
+TEST_CASE("invert the transformation", "[Transform]") { // Derek, Dietz
     Transform2D T({2.0, 1.0}, std::numbers::pi / 2);
     Transform2D t = T.inv();
     Point2D p{1.0, -1.0};
@@ -106,7 +107,7 @@ TEST_CASE("invert the transformation") {
     REQUIRE_THAT(angle, Catch::Matchers::WithinAbs(-std::numbers::pi / 2, 1e-6));
 }
 
-TEST_CASE("Get the translational and rotational components from the transform") {
+TEST_CASE("Get the translational and rotational components from the transform", "[Transform]") { // Derek, Dietz
     Transform2D T({1.0, 2.0}, 5.0);
     Vector2D v = T.translation();
     double r = T.rotation();
@@ -116,7 +117,7 @@ TEST_CASE("Get the translational and rotational components from the transform") 
     REQUIRE_THAT(r, Catch::Matchers::WithinAbs(5.0, 1e-6));
 }
 
-TEST_CASE("Test Transform multiplication") {
+TEST_CASE("Test Transform multiplication", "[Transform]") { // Derek, Dietz
     Transform2D T({1.0, 2.0}, std::numbers::pi);
     Transform2D T2({4.0, 3.0}, std::numbers::pi / 2);
     Transform2D T3 = T * T2;
