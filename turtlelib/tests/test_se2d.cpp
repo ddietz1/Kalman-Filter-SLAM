@@ -130,4 +130,46 @@ TEST_CASE("Test Transform multiplication", "[Transform]") { // Derek, Dietz
     REQUIRE_THAT(angle, Catch::Matchers::WithinRel(3*std::numbers::pi / 2, 1e-6));
 }
 
-//Still need Vector
+TEST_CASE("Apply a Transform to a 2D vector", "[Transform]") { // Derek, Dietz
+    Transform2D T({1.0, 2.0}, std::numbers::pi / 2);
+    Vector2D v{3.0, 2.0};
+    Vector2D new_v = T(v);
+
+    REQUIRE_THAT(new_v.x, Catch::Matchers::WithinAbs(-2.0, 1e-6));
+    REQUIRE_THAT(new_v.y, Catch::Matchers::WithinAbs(3.0, 1e-6));
+}
+
+TEST_CASE("Transform2D Applied to Twist2D", "[Transform2D]")
+{
+    SECTION("Pure Translation Applied")
+    {
+        Transform2D tf(Vector2D{1.0, 2.0});
+
+        Twist2D tw;
+        tw.omega = 2.0;
+        tw.x = 3.0;
+        tw.y = 5.0;
+
+        auto result = tf(tw);
+
+        REQUIRE_THAT(result.omega, Catch::Matchers::WithinAbs(2.0, 1e-6));
+        REQUIRE_THAT(result.x, Catch::Matchers::WithinAbs(7.0, 1e-6));
+        REQUIRE_THAT(result.y, Catch::Matchers::WithinAbs(3.0, 1e-6));
+    }
+
+    SECTION("Pure Rotation Applied")
+    {
+        turtlelib::Transform2D tf(std::numbers::pi / 2.0);
+
+        turtlelib::Twist2D tw;
+        tw.omega = 1.0;
+        tw.x = 1.0;
+        tw.y = 0.0;
+
+        auto result = tf(tw);
+
+        REQUIRE_THAT(result.omega, Catch::Matchers::WithinAbs(1.0, 1e-6));
+        REQUIRE_THAT(result.x, Catch::Matchers::WithinAbs(0.0, 1e-6));
+        REQUIRE_THAT(result.y, Catch::Matchers::WithinAbs(1.0, 1e-6));
+    }
+}

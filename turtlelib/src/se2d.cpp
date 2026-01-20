@@ -88,7 +88,7 @@ turtlelib::Transform2D::Transform2D(Vector2D trans) : theta_(0.0), trans_{trans.
 turtlelib::Transform2D::Transform2D(double radians) : theta_(radians), trans_{0.0, 0.0} {};
 
 /// \brief Create a transformation with a translational and rotational
-/// component
+/// component26
 /// \param trans - the translation
 /// \param radians - the rotation, in radians
 turtlelib::Transform2D::Transform2D(Vector2D trans, double radians)
