@@ -1,3 +1,28 @@
+/// \file
+/// \brief This file creates the simulator node for visualizing the bots in Rviz2.
+/// Allows us to add obstacles and arena walls.
+///
+/// PARAMETERS:
+///     Hz_ (double): rate at which the simulator clock ticks
+///     x0 (double): Start x position of the red turtlebot3
+///     y0 (double): Start y position of the red turtlebot3
+///     theta0 (double): Start angle of the red turtlebot3
+///     arena_x_length (double): length of the arena
+///     arena_y_length (double): width of the arena
+///     obstacles_rad (double): radius of each obstacle
+///     obstacles_height (double): height of each obstacle
+///     obstacles_x (std::vector<double>): Vector of x positions of the obstacles
+///     obstacles_y (std::vector<double>): Vector of y positions of the obstacles
+/// PUBLISHES:
+///     ~/timestep (std_msgs::msg::UInt64): Timestep for the simulation
+///     ~/real_walls (visualization_msgs::msg::MarkerArray): Marker array for the arena walls
+///     ~/real_obstacles (visualization_msgs::msg::MarkerArray): Marker array for the obstacles
+/// SUBSCRIBES:
+///     topic_name (topic_type): description of the topic
+/// SERVERS:
+///     reset_srv (std_srvs::srv::Empty): Resets sim back to initial state
+/// CLIENTS:
+///     service_name (service_type): description of the service
 #include <chrono>
 #include <memory>
 #include <string>
@@ -20,6 +45,7 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp> // for toMsg (often easiest)
 using namespace std::chrono_literals;
 
+/// \brief class to create the simulator
 class nusimulator : public rclcpp::Node
 {
 public:
@@ -110,6 +136,7 @@ public:
   }
 
 private:
+  /// \brief structure to handle the wall objects
     // Citation [2]
   struct Wall
   {
@@ -140,6 +167,7 @@ private:
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr obs_pub_;
 
+  /// \brief Called every timer tick, right now just publishes a simple message
     // End Citation
   void timer_callback()
   {
@@ -147,6 +175,10 @@ private:
     msg.data = timestep_++;
     publisher_->publish(msg);
   }
+  /// \brief Service callback to reset the simulator to its initial state
+  /// \param request_header
+  /// \param request
+  /// \param response
   void reset_service_callback(
     const std::shared_ptr<rmw_request_id_t> request_header,
     const std::shared_ptr<std_srvs::srv::Empty::Request> request,
@@ -159,7 +191,7 @@ private:
     timestep_ = 0;
     RCLCPP_INFO(this->get_logger(), "Timestep reset to 0");
   }
-
+  /// \brief Called on a timer, continually broadcasts the transform from nusim/world to red/base_footprint
   void tf_broadcast()
   {
     geometry_msgs::msg::TransformStamped t;
@@ -179,6 +211,9 @@ private:
 
     tf_broadcaster_->sendTransform(t);
   }
+  /// \brief Create four walls objects
+  /// \param wall_depth
+  /// \param arena_length
   std::vector<Wall> make_walls(double wall_depth, double arena_length)
   {
     return {
@@ -188,7 +223,7 @@ private:
       {arena_length / 2.0 - wall_depth / 2.0, 0.0, wall_depth, arena_length}
     };
   }
-
+  /// \brief Create the four walls of the arena
   void create_walls()
   {
     visualization_msgs::msg::MarkerArray marker_arr;
@@ -230,6 +265,7 @@ private:
     }
     marker_pub_->publish(marker_arr);
   }
+  /// \brief Create cylindrical obstacles based on yaml parameters
   void create_obstacles()
   {
         // Citation [2]
@@ -281,7 +317,7 @@ private:
   rclcpp::Service<std_srvs::srv::Empty>::SharedPtr reset_srv_;
   uint64_t timestep_;
 };
-
+/// \brief main functions for spinning the node
 int main(int argc, char * argv[])
 {
   rclcpp::init(argc, argv);
