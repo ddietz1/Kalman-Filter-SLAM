@@ -2,32 +2,95 @@
 #include <memory>
 #include <string>
 #include <functional>
+#include <vector>
+#include <array>
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/string.hpp"
 #include "std_msgs/msg/u_int64.hpp"
 #include "std_srvs/srv/empty.hpp"
+#include "tf2/exceptions.hpp"
+#include "tf2_ros/transform_listener.h"
+#include "tf2_ros/buffer.h"
+#include "tf2/LinearMath/Quaternion.hpp"
+#include "tf2_ros/transform_broadcaster.h"
+#include "geometry_msgs/msg/transform_stamped.hpp"
+#include "visualization_msgs/msg/marker_array.hpp"
+#include "visualization_msgs/msg/marker.hpp"
+#include <tf2/LinearMath/Quaternion.h>
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp> // for toMsg (often easiest)
+using namespace std::chrono_literals;
 
 class nusimulator : public rclcpp::Node
 {
 public:
     nusimulator()
-    : Node("NuSimulator"), timestep_(0)
+    : Node("nusim"), timestep_(0)
     {
+
+        // The arena where the robot drives will be rectangular, with walls on the boundary.
+        // Allow the user to specify the size of the arena using parameters:
+        // arena_x_length is the length of the arena in the world 
+        //  direction
+        // arena_y_length is the length of the arena in the world 
+        //  direction
+        // The arena is centered at 
+        // ,
+        // The walls are 0.25m tall
+        // You can use whatever thickness you would like, but the arena is sized in terms of the free space inside the walls.
+        // The walls should be red to signify that their location is known only to the simulator.
+        // Publish the walls as a visualization_msgs/MarkerArray message on the ~/real_walls topic once when the simulator starts.
+        // Use the appropriate QoS settings so that the walls will show up even if rviz subscribes after they are published.
+
+
         // Specify parameters
         this->declare_parameter<double>("rate", 100.0);
-        this->declare_parameter<double>("x0, 0.0");
-        this->declare_parameter<double>("y0, 0.0");
-        this->declare_parameter<double>("theta0, 0.0");
+        this->declare_parameter<double>("x0", 0.0);
+        this->declare_parameter<double>("y0", 0.0);
+        this->declare_parameter<double>("theta0", 0.0);
 
-        double Hz_ = this->get_parameter("rate").as_double();
-        auto period = std::chrono::duration<double>(1.0 / Hz_);
+        this->declare_parameter<double>("arena_x_length", 10.0);
+        this->declare_parameter<double>("arena_y_length", 10.0);
+
+        // Create dynamic broadcaster - red/base_footprint -> nusim/world
+
+        
+
+        // Create buffer
+        tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
+
+        // Create listener
+        tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
+
+        // Create broadcaster
+        tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
+
+        // Create publishers
+        rclcpp::QoS qos(10);
+        qos.transient_local();
+        marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_walls", qos);
+        
         publisher_ = this->create_publisher<std_msgs::msg::UInt64>("~/timestep", 10);
+
+        Hz_ = this->get_parameter("rate").as_double();
+        x0_ = this->get_parameter("x0").as_double();
+        y0_ = this->get_parameter("y0").as_double();
+        theta0_ = this->get_parameter("theta0").as_double();
+
+        arena_length = this->get_parameter("arena_x_length").as_double();
+        arena_width = this->get_parameter("arena_y_length").as_double();
+
+        auto period = std::chrono::duration<double>(1.0 / Hz_);
 
         RCLCPP_INFO(this->get_logger(), "Time started");
 
         rate_timer_ = this->create_wall_timer(
             std::chrono::duration_cast<std::chrono::milliseconds>(period),
             std::bind(&nusimulator::timer_callback, this));
+        
+        broadcast_timer_ = this->create_wall_timer(
+            100ms,
+            std::bind(&nusimulator::tf_broadcast, this)
+        );
         
         reset_srv_ = this->create_service<std_srvs::srv::Empty>(
             "~/reset_timestep",
@@ -39,8 +102,33 @@ public:
                 std::placeholders::_3
             )
         );
+        create_walls();
     }
 private:
+    // Begin citation Chat GPT
+    struct Wall
+    {
+    double x;
+    double y;
+    double scalex;
+    double scaley;
+    };
+    double x0_{0.0};
+    double y0_{0.0};
+    double theta0_{0.0};
+    double Hz_{100.0};
+
+    double arena_length{10.0};
+    double arena_width{10.0};
+    double wall_height_{0.25};
+    double wall_thickness_{0.1};
+    double arena_center_x{0.0};
+    double arena_center_y{0.0};
+
+
+    rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
+
+    // End Citation
     void timer_callback()
     {
         std_msgs::msg::UInt64 msg;
@@ -59,10 +147,87 @@ private:
         timestep_ = 0;
         RCLCPP_INFO(this->get_logger(), "Timestep reset to 0");
     }
+
+    void tf_broadcast()
+    {
+        geometry_msgs::msg::TransformStamped t;
+        t.header.stamp = this->get_clock()->now();
+        t.header.frame_id = "nusim/world";
+        t.child_frame_id = "red/base_footprint";
+
+        t.transform.translation.x = x0_;
+        t.transform.translation.y = y0_;
+        
+        tf2::Quaternion q;
+        q.setRPY(0, 0, theta0_);
+        t.transform.rotation.x = q.x();
+        t.transform.rotation.y = q.y();
+        t.transform.rotation.z = q.z();
+        t.transform.rotation.w = q.w();
+
+        tf_broadcaster_->sendTransform(t);
+    }
+    std::vector<Wall> make_walls(double wall_depth, double arena_length)
+    {
+        return {
+            { 0.0,  wall_depth/2.0 - arena_length/2.0,  arena_length,  wall_depth },
+            { 0.0, -wall_depth/2.0 + arena_length/2.0,  arena_length,  wall_depth },
+            { wall_depth/2.0 - arena_length/2.0, 0.0,   wall_depth,   arena_length },
+            { arena_length/2.0 - wall_depth/2.0, 0.0,   wall_depth,   arena_length }
+        };
+    }
+
+    void create_walls()
+    {
+        visualization_msgs::msg::MarkerArray marker_arr;
+        // Begin Citation - Chat GPT
+        auto walls = make_walls(wall_thickness_, arena_length);
+        for (std::size_t i = 0; i < walls.size(); ++i) {
+        // End Citation - Chat GPT
+            const auto & w = walls[i];
+            visualization_msgs::msg::Marker marker;
+            marker.header.frame_id = "nusim/world";
+            marker.header.stamp = this->now();
+
+            marker.ns = "basic_shapes";
+            // Begin Citation
+            marker.id = static_cast<int>(i);
+            // End Citation
+
+            marker.type = visualization_msgs::msg::Marker::CUBE;
+
+            marker.action = visualization_msgs::msg::Marker::ADD;
+
+            marker.pose.position.x = w.x;
+            marker.pose.position.y = w.y;
+            marker.pose.position.z = wall_height_ / 2;
+            marker.pose.orientation.x = 0.0;
+            marker.pose.orientation.y = 0.0;
+            marker.pose.orientation.z = 0.0;
+            marker.pose.orientation.w = 1.0;
+
+            marker.scale.x = w.scalex;
+            marker.scale.y = w.scaley;
+            marker.scale.z = wall_height_;
+
+            marker.color.r = 1.0f;
+            marker.color.g = 0.0f;
+            marker.color.b = 0.0f;
+            marker.color.a = 1.0;   // Don't forget to set the alpha!
+            marker_arr.markers.push_back(marker);
+        }
+        marker_pub_->publish(marker_arr);
+
+    }
     rclcpp::TimerBase::SharedPtr rate_timer_;
+    rclcpp::TimerBase::SharedPtr broadcast_timer_;
+
+    // tf stuff
+    std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
+    std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
+    std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
     rclcpp::Publisher<std_msgs::msg::UInt64>::SharedPtr publisher_;
     rclcpp::Service<std_srvs::srv::Empty>::SharedPtr reset_srv_;
-    double Hz_;
     uint64_t timestep_;
 };
 

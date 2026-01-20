@@ -1,0 +1,10 @@
+<launch>
+  <arg name="config_file" default="$(find-pkg-share nusim)/config/basic_world.yaml"/>
+  <include file="$(find-pkg-share nuturtle_description)/launch/load_all.launch.xml">
+    <arg name="use_rviz" value="false"/>
+  </include>
+  <node pkg="nusim" exec="nusim" output="screen">
+    <param from="$(var config_file)"/>
+  </node>
+  <node pkg="rviz2" exec="rviz2" output="screen" args="-d $(find-pkg-share nusim)/config/nusim.rviz"/>
+</launch>
