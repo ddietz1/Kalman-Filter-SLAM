@@ -1,9 +1,0 @@
-/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/build/nuturtle_description/CMakeFiles/uninstall.dir
-/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/build/nuturtle_description/CMakeFiles/nuturtle_description_uninstall.dir
-/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/build/nuturtle_description/CMakeFiles/test.dir
-/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/build/nuturtle_description/CMakeFiles/edit_cache.dir
-/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/build/nuturtle_description/CMakeFiles/rebuild_cache.dir
-/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/build/nuturtle_description/CMakeFiles/list_install_components.dir
-/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/build/nuturtle_description/CMakeFiles/install.dir
-/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/build/nuturtle_description/CMakeFiles/install/local.dir
-/home/derek-dietz/ME495/src/slam-ddietz1/nuturtle_description/build/nuturtle_description/CMakeFiles/install/strip.dir
