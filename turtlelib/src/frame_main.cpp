@@ -1,5 +1,3 @@
-// #include "../include/geometry2d.hpp"
-// #include "../include/se2d.hpp"
 #include "../include/svg.hpp"
 #include <sstream>
 #include <string>
@@ -41,11 +39,11 @@ int main()
     Transform2D Tc = Ta * Tac;
 
     std::cout << std::format("Tab is {:R}", Tab);
-    // std::cout << std::format("Tba is {}", Tba);
+    std::cout << std::format("Tba is {:R}", Tba);
     std::cout << std::format("Tbc is {:D}", Tbc);
-    // std::cout << std::format("Tcb is {}", Tcb);
-    // std::cout << std::format("Tac is {}", Tac);
-    // std::cout << std::format("Tca is {}", Tca);
+    std::cout << std::format("Tcb is {:D}", Tcb);
+    std::cout << std::format("Tac is {:R}", Tac);
+    std::cout << std::format("Tca is {:D}", Tca);
 
     Twist2D tw{1.0, 2.0, 3.0};
 
@@ -79,7 +77,7 @@ int main()
 
     // draw in svg file
     Svg svg;
-    std::ofstream out("frames.svg");
+    std::ofstream out("/tmp/frames.svg");
     svg.write_header(out);
     svg.coordinateFrame(out, Ta, "frame T_a");
     svg.coordinateFrame(out, Tb, "frame T_b");
