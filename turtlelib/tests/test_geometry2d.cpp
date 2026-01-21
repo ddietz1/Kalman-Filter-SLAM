@@ -62,8 +62,3 @@ TEST_CASE("Throw exception for the zero vector") {
 
     REQUIRE_THROWS_AS(normalize(in), std::invalid_argument);
 }
-
-// TEST_CASE("Outputs a Point2D from a user output stream") {
-//     std::ostringstream os ("(1.0, 2.0)");
-//     Vector2D 
-// }
