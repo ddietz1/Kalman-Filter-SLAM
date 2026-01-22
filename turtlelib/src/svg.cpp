@@ -107,7 +107,7 @@ namespace turtlelib
 
         // We know that the x axis vector starts at (6, 0)
         // We can transform that with our helper func
-        Vector2D x_axis_world{vector_len, 0.0}; // This is wrong
+        Vector2D x_axis_world{vector_len, 0.0};
         Vector2D y_axis_world{0.0, vector_len};
         Vector2D x_axis_body = tf(x_axis_world);
         Vector2D y_axis_body = tf(y_axis_world);
