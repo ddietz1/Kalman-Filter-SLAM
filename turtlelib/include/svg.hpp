@@ -6,7 +6,7 @@
 /// \brief Generates an svg file with a point, vector, and coordinate frame
 namespace turtlelib
 {
-    /// \brief class which writes the svg file with the components, header, and footer
+    /// \brief Writes the svg file with the components, header, and footer
     class Svg
     {
     public:
