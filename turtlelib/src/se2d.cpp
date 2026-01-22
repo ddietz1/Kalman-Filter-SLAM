@@ -135,7 +135,7 @@ turtlelib::Twist2D turtlelib::Transform2D::operator()(Twist2D v) const
     double AdT31 = -trans_.x;
     double AdT32 = sin;
     double AdT33 = cos;
-    // bottom row is just 0, 0, 1
+    // Top row is 1, 0, 0
     Twist2D new_v;
     new_v.omega = v.omega;
     new_v.x = v.omega * AdT21 + v.x * AdT22 + v.y * AdT23;
