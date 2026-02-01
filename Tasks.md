@@ -16,6 +16,8 @@ Task B.5
 Task B.6
 Task B.7
 Task B.8
+Task B.8 Repeated title, need +=, -=, and *=
+Task B.9
 Task C.1
 Task C.2
 Task C.3
@@ -23,3 +25,7 @@ Task C.4
 Task C.5
 Task C.6
 Task C.7
+Task D.1
+Task D.2
+Task D.3 - Still need to put together that doc/Kinematics file
+

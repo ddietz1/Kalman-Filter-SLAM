@@ -93,6 +93,10 @@ namespace turtlelib
         /// \return the angular displacement, in radians
         double rotation() const;
 
+        /// \brief Integrate a twist for one time unit
+        /// \param tw Twist2D object
+        Transform2D integrate_twist(const Twist2D & tw);
+
         /// \brief see std::formatter for the Transform2D
         // template<class CharT>
         // friend struct std::formatter<Transform2D, CharT>;

@@ -1,0 +1,9 @@
+<launch>
+  <arg name="circle" default="false"/>
+  <arg name="teleop" default="false"/>
+  <arg name="none" default="true"/>
+  <arg name="robot" default="true"/>
+  <node pkg="nuturtle_control" exec="nuturtle_control" name="nuturtle_control">
+    <param from="$(find-pkg-share nuturtle_description)/config/diff_drive.yaml"/>
+  <node/>
+</launch>

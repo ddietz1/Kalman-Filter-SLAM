@@ -1,0 +1,9 @@
+repositories:
+  nuturtlebot_msgs:
+    type: git
+    url: git@github.com:NU-MSR/nuturtlebot_msgs.git
+    version: ros2
+  slam-ddietz1:
+    type: git
+    url: git@github.com:ME495-Navigation/slam-ddietz1.git
+    version: main

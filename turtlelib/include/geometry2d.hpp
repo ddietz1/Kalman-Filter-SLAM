@@ -67,13 +67,44 @@ namespace turtlelib
     /// because subtracting two Point2D yields a Vector2D not a Point2D
     Vector2D operator-(const Point2D & head, const Point2D & tail);
 
+    // Task B.8
+    /// \brief Subtracting one vector from another yields a vector
+    /// \param v1 First vector
+    /// \param v2 Second vector
+    /// \return A vector with components {v1.x - v2.x, v1.y - v2.y}
+    Vector2D operator-(const Vector2D & v1, const Vector2D & v2);
+
+    /// \brief Adding one vector to another yields a vector
+    /// \param v1 First vector
+    /// \param v2 Second vector
+    /// \return A vector with components {v1.x + v2.x, v1.y + v2.y}
+    Vector2D operator+(const Vector2D & v1, const Vector2D & v2);
+
+    /// \brief Multiplying a vector by a scalar yields a vector
+    /// \param v Vector2D
+    /// \param scalar double
+    Vector2D operator*(const Vector2D & v, const double scalar);
+
+    /// \brief Dot product of two vectors yields a scalar double
+    /// \param v1 Vector2D
+    /// \param v2 Vector2D
+    double dot(const Vector2D & v1, const Vector2D & v2);
+
+    /// \brief Magnitude of a vector is a double
+    /// \param v Vector2D
+    double magnitude(const Vector2D & v);
+
+    /// \brief Angle between two vectors in a double
+    /// \param v1 Vector2D
+    /// \param v2 Vector2D
+    double angle(const Vector2D & v1, const Vector2D & v2);
+
     /// \brief Adding a vector to a point yields a new point displaced by the vector
     /// \param tail The origin of the vector's tail
     /// \param disp The displacement vector
     /// \return the point reached by displacing by disp from tail
     /// NOTE: this is not implemented in terms of += because of the different types
     Point2D operator+(const Point2D & tail, const Vector2D & disp);
-
 
     /// \brief output a 2 dimensional vector as [xcomponent, ycomponent]
     /// \param os - stream to output to

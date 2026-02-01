@@ -10,7 +10,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 
-add_library(turtlelib src/geometry2d.cpp src/se2d.cpp src/svg.cpp)
+add_library(turtlelib src/geometry2d.cpp src/se2d.cpp src/svg.cpp src/diff_drive.cpp)
 
 target_include_directories(turtlelib
         PUBLIC
@@ -44,12 +44,21 @@ target_compile_features(converter PRIVATE cxx_std_23)
 
 install(DIRECTORY include/ DESTINATION include)
 
-install(TARGETS turtlelib converter EXPORT turtlelib-targets)
+install(TARGETS turtlelib converter EXPORT turtlelib-targets
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+    RUNTIME DESTINATION bin
+    INCLUDES DESTINATION include)
 
+install(TARGETS frame_main
+    RUNTIME DESTINATION bin)
+
+# Install CMake config
 install(EXPORT turtlelib-targets
-        FILE turtlelib-config.cmake
-        NAMESPACE turtlelib::
-        DESTINATION lib/cmake/${PROJECT_NAME})
+    FILE turtlelib-config.cmake
+    NAMESPACE turtlelib::
+    DESTINATION lib/cmake/${PROJECT_NAME})
+
 # Allow generation of doxygen documentation
 find_package(Doxygen)
 # Building documentation should be optional.
@@ -78,6 +87,7 @@ if(BUILD_TESTING)
             tests/test_geometry2d.cpp
             tests/test_se2d.cpp
             tests/test_svg.cpp
+            tests/test_diff_drive.cpp
     )
 
     target_link_libraries(turtlelib_tests

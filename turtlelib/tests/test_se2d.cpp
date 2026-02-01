@@ -173,3 +173,39 @@ TEST_CASE("Transform2D Applied to Twist2D", "[Transform2D]") // Rob, Zhu
         REQUIRE_THAT(result.y, Catch::Matchers::WithinAbs(1.0, 1e-6));
     }
 }
+
+TEST_CASE("Pure translation", "Integrate_Twist") {
+    Twist2D tw{0.0, 0.5, 1.0};
+    Transform2D Tb;
+    Transform2D T = Tb.integrate_twist(tw);
+    Vector2D v = T.translation();
+    double rot = T.rotation();
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinAbs(0.5, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinAbs(1.0, 1e-6));
+    REQUIRE_THAT(rot, Catch::Matchers::WithinAbs(0.0, 1e-6));
+}
+
+TEST_CASE("Pure rotation", "Integrate_Twist") {
+    Twist2D tw{std::numbers::pi, 0.0, 0.0};
+    Transform2D Tb;
+    Transform2D T = Tb.integrate_twist(tw);
+    Vector2D v = T.translation();
+    double rot = T.rotation();
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinAbs(0.0, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinAbs(0.0, 1e-6));
+    REQUIRE_THAT(rot, Catch::Matchers::WithinAbs(std::numbers::pi, 1e-6));
+}
+
+TEST_CASE("rotation and translation", "Integrate_Twist") {
+    Twist2D tw{std::numbers::pi, 0.5, 1.0};
+    Transform2D Tb;
+    Transform2D T = Tb.integrate_twist(tw);
+    Vector2D v = T.translation();
+    double rot = T.rotation();
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinAbs(-2 / std::numbers::pi, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinAbs(1 / std::numbers::pi, 1e-6));
+    REQUIRE_THAT(rot, Catch::Matchers::WithinAbs(std::numbers::pi, 1e-6));
+}

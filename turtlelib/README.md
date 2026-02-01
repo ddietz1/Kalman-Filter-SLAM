@@ -12,3 +12,6 @@ This file impliments a struct for creating a 2D twist object as well as a class 
 
 * svg.hpp
 This file declares a class called Svg with functions used to create an svg file and draw the points, vectors, and transforms from the previous two files as an svg file.
+
+* diff_drive.hpp
+This file declares a class called diff_drive with functions used to calculate the twists necessary to achieve certain robot configurations, compute body configurations with a given body twist, and functions to retrive the current wheel rotation angles and robot configuration.

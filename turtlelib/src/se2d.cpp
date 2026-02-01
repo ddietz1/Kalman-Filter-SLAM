@@ -144,6 +144,30 @@ turtlelib::Twist2D turtlelib::Transform2D::operator()(Twist2D v) const
 
 }
 
+turtlelib::Transform2D turtlelib::Transform2D::integrate_twist(const Twist2D & tw)
+{
+    /// Use formula from Modern Robotics
+    // Start by setting up ID transform
+    bool pure_trans = false;
+    // Need to get Tdot
+    // Using equation T_dot * T_inv = Twist
+    if (tw.omega < 1e-6) {
+        pure_trans = true;
+    }
+    if (pure_trans) {
+        // Set up the Transform
+        Transform2D T({tw.x, tw.y}); // one time unit so vel = pos
+        return T;
+    }
+    else {
+        Point2D p{};
+        p.x = (std::sin(tw.omega) / tw.omega) * tw.x - ((1 - std::cos(tw.omega)) / tw.omega) * tw.y;
+        p.y = (std::sin(tw.omega) / tw.omega) * tw.y + ((1 - std::cos(tw.omega)) / tw.omega) * tw.x;
+        Transform2D T({p.x, p.y}, tw.omega);
+        return T;
+    }
+}
+
 /// \brief invert the transformation
 /// \return the inverse transformation.
 turtlelib::Transform2D turtlelib::Transform2D::inv() const
@@ -204,6 +228,11 @@ double turtlelib::Transform2D::rotation() const
 {
     return theta_;
 }
+
+// turtlelib::Transform2D turtlelib::Transform2D::integrate_twist(const Twist2D & tw)
+// {
+
+// }
 
 std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D & tf)
 {
