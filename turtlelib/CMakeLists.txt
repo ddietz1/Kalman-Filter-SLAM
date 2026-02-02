@@ -35,7 +35,7 @@ target_include_directories(
         include
 )
 
-target_link_libraries(converter turtlelib)
+target_link_libraries(converter Eigen3::Eigen turtlelib)
 target_link_libraries(frame_main turtlelib)
 
 target_compile_features(converter PRIVATE cxx_std_23)
@@ -44,11 +44,7 @@ target_compile_features(converter PRIVATE cxx_std_23)
 
 install(DIRECTORY include/ DESTINATION include)
 
-install(TARGETS turtlelib converter EXPORT turtlelib-targets
-    ARCHIVE DESTINATION lib
-    LIBRARY DESTINATION lib
-    RUNTIME DESTINATION bin
-    INCLUDES DESTINATION include)
+install(TARGETS turtlelib converter EXPORT turtlelib-targets)
 
 install(TARGETS frame_main
     RUNTIME DESTINATION bin)
@@ -58,6 +54,9 @@ install(EXPORT turtlelib-targets
     FILE turtlelib-config.cmake
     NAMESPACE turtlelib::
     DESTINATION lib/cmake/${PROJECT_NAME})
+# configure_file(turtlelib-config.cmake.in turtlelib-config.cmake @ONLY)
+# install(FILES ${CMAKE_CURRENT_BINARY_DIR}/turtlelib-config.cmake
+#         DESTINATION lib/cmake/${PROJECT_NAME})
 
 # Allow generation of doxygen documentation
 find_package(Doxygen)
@@ -105,5 +104,4 @@ if(BUILD_TESTING)
 #            Catch2::Catch2WithMain
 #    )
 #    add_test(NAME test_se2d COMMAND test_se2d)
-
 endif()

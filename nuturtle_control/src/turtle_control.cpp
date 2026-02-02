@@ -12,7 +12,7 @@
 /// CLIENTS:
 ///
 
-#include "diff_drive.hpp"
+#include "turtlelib/diff_drive.hpp"
 #include <numbers>
 #include <cmath>
 #include "rclcpp/rclcpp.hpp"
@@ -42,17 +42,27 @@ public:
   : Node("nuturtle_control")
   {
     // Specify parameters
-    this->declare_parameter<double>("wheel_radius", 0.033);
-    this->declare_parameter<double>("track_width", 0.16);
-    this->declare_parameter<double>("motor_cmd_max", 265);
-    this->declare_parameter<double>("motor_cmd_per_rad_sec", 0.024);
-    this->declare_parameter<double>("encoder_ticks_per_rad", 6.28);
-    this->declare_parameter<double>("collision_radius", 0.11);
+    this->declare_parameter<double>("wheel_radius");
+    this->declare_parameter<double>("track_width");
+    this->declare_parameter<double>("motor_cmd_max");
+    this->declare_parameter<double>("motor_cmd_per_rad_sec");
+    this->declare_parameter<double>("encoder_ticks_per_rad");
+    this->declare_parameter<double>("collision_radius");
     /// \todo print error message if any params are not defined in the yaml file
 
     // Create instance of Diff Drive class
-    double wheel_rad = this->get_parameter("wheel_radius").as_double();
-    double track_width = this->get_parameter("track_width").as_double();
+    try {
+      double wheel_rad = this->get_parameter("wheel_radius").as_double();
+      double track_width = this->get_parameter("track_width").as_double();
+      double ticks_per_rad = this->get_parameter("encoder_ticks_per_rad").as_double();
+    }
+    // Citation Chat GPT
+    catch (const rclcpp::exceptions::ParameterUninitializedException & e) {
+    RCLCPP_ERROR(this->get_logger(), "%s", e.what());
+    rclcpp::shutdown();
+    throw;
+    // End Citation
+}
 
     DiffDrive bot({0.0, 0.0}, {{0.0, 0.0}, 0.0}, wheel_rad, track_width);
         
@@ -79,11 +89,31 @@ public:
     auto sensor_callback()
     [this](nuturtlebot_msgs::msg::SensorData::SharedPtr msg) -> void {
       // publishes joint states to provide the angle and velocity
+      // Get old wheel positions
+      WheelCoord old_phi = bot.track_wheel_pos();
+
       // Get new wheel rotation angles
-      double phi_l = msg->left_encoder;
-      double phi_r = msg->right_encoder;
-      
+      int left_ticks = msg->left_encoder;
+      int right_ticks = msg->right_encoder;
+      double phi_l = left_ticks / ticks_per_rad; // In radians
+      double phi_r = right_ticks / ticks_per_rad;
+      WheelCoord phi = {phi_r, phi_l};
+
+      // Velocity in rad/sec
+      double vel_r = phi_r - old_phi.right;
+      double vel_l = phi_l - old_phi.left;
+
+      // Calculate angle
+      // Convert to arc length based on wheel radius
+      double arc_right = vel_r * wheel_rad;
+      double arc_left = vel_l * wheel_rad;
+
+      double omega = (arc_right - arc_left)/track_width;
+
       // Update config
+      bot.update_config(phi);
+      sensor_msgs::msg::JointState joint;
+      // Need a name(?), position(?), velocity(check) and effort(?)
 
     }
 
@@ -98,4 +128,12 @@ private:
   rclcpp::Subscription<nuturtlebot_msgs::msg::SensorData>::SharedPtr sensor_sub_;
   rclcpp::Publisher<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr wheel_pub_;
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
+};
+/// \brief main functions for spinning the node
+int main(int argc, char * argv[])
+{
+  rclcpp::init(argc, argv);
+  rclcpp::spin(std::make_shared<turtle_control>());
+  rclcpp::shutdown();
+  return 0;
 }

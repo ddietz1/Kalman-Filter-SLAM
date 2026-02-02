@@ -7,10 +7,36 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
-# uncomment the following section in order to fill in
-# further dependencies manually.
-# find_package(<dependency> REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(nuturtlebot_msgs REQUIRED)
+find_package(turtlelib REQUIRED)
 
+# Executable
+add_executable(turtle_control src/turtle_control.cpp)
+
+# Link dependencies
+target_link_libraries(turtle_control PUBLIC
+        ${geometry_msgs_TARGETS}
+        ${nuturtlebot_msgs_TARGETS}
+        ${sensor_msgs_TARGETS}
+        rclcpp::rclcpp
+        sensor_msgs::sensor_msgs_library
+        turtlelib::turtlelib
+)
+# Include directories
+target_include_directories(turtle_control PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+)
+
+# Install
+install(TARGETS turtle_control
+        DESTINATION lib/${PROJECT_NAME})
+
+install(DIRECTORY launch
+        DESTINATION share/${PROJECT_NAME})
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights

@@ -28,4 +28,5 @@ Task C.7
 Task D.1
 Task D.2
 Task D.3 - Still need to put together that doc/Kinematics file
+Task E.1 - Still need to figure out what to publish on Joint States
 
