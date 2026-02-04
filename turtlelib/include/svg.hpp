@@ -11,6 +11,15 @@ namespace turtlelib
     {
     public:
         Svg();
+        // Your API allows writing incorrect SVG files: for example
+        // I could call write_header() twice
+        // functions that don't modify the object state shoudl be const
+        // your object has no state so it should all be const
+        // taking references to non-const in these functions is generally incorrect in most cases
+        // overall this class, as written, would make more sense as just a collection of free
+        // functions since you are not maintaining any invariant, or as static members
+
+        
         /// \brief write the header necessary for a proper svg file
         /// @param out the svg file stream
         void write_header(std::ostream& out);

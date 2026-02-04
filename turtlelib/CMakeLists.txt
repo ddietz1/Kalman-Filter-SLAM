@@ -7,7 +7,8 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 # Locate dependencies
-find_package(ament_cmake REQUIRED)
+# Neither of these are dependencies of this package
+find_package(ament_cmake REQUIRED) # This makes it dependent on ROS, which it shouldn't be
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 
 add_library(turtlelib src/geometry2d.cpp src/se2d.cpp src/svg.cpp)
@@ -17,7 +18,7 @@ target_include_directories(turtlelib
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/>
         $<INSTALL_INTERFACE:include/>)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 20) # We are using C++23, why is the standard being set to C++20?
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 target_compile_features(turtlelib PUBLIC cxx_std_23)
@@ -40,7 +41,7 @@ target_link_libraries(frame_main turtlelib)
 
 target_compile_features(converter PRIVATE cxx_std_23)
 
-# target_link_libraries(Name Eigen3::Eigen libname)
+# target_link_libraries(Name Eigen3::Eigen libname) 
 
 install(DIRECTORY include/ DESTINATION include)
 
@@ -86,7 +87,7 @@ if(BUILD_TESTING)
     )
 
     add_test(NAME turtlelib_tests COMMAND turtlelib_tests)
-
+# Commented out tests should have a reason explaining why
 #    add_executable(test_se2d
 #            test/test_se2d.cpp
 #    )

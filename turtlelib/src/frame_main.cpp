@@ -1,4 +1,4 @@
-#include "../include/svg.hpp"
+#include "../include/svg.hpp" // this is incorrect, it should be includable by #include"turtlelib/svg.hpp". If not that is a problem in the CMakeLists.txt
 #include <sstream>
 #include <string>
 #include <ostream>
@@ -9,7 +9,7 @@
 
 int main()
 {
-    using namespace turtlelib;
+    using namespace turtlelib; // don't using namespace, bring in the individual elements that are needed
     Transform2D Ta({0.0, 0.0}, 0.0);
     Transform2D Tab;
     Transform2D Tbc;
@@ -24,6 +24,7 @@ int main()
     std::cerr << "Failed to read Tab\n";
     return 1;
     }
+    /// auto is the way
     // Compute other frames
     // Use inv for Tba and Tcb
     Transform2D Tba = Tab.inv();
@@ -37,7 +38,7 @@ int main()
     Transform2D Tb = Ta * Tab;
 
     Transform2D Tc = Ta * Tac;
-
+    // use std::println
     std::cout << std::format("Tab is {:R}", Tab);
     std::cout << std::format("Tba is {:R}", Tba);
     std::cout << std::format("Tbc is {:D}", Tbc);

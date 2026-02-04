@@ -6,8 +6,8 @@
 #include <string>
 #include <cmath>
 void converter() {
-    using namespace turtlelib;
-    double angle{};
+    using namespace turtlelib; // no nusing namespace
+    double angle{}; // should be defined nearest to where it's used.  it's not needed outside the scope of the while loop
     std::string unit{};
     double converted_normal_angle{};
     std::string other_unit{};

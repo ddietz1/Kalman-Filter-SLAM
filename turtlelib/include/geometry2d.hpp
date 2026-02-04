@@ -86,8 +86,7 @@ namespace turtlelib
 
     /// \brief input a 2 dimensional vector
     ///   You should be able to read vectors entered as follows:
-    ///   "[x, y]" or "x y" (not including the "")
-    /// \param is An istream from which to read
+    ///   "[x, y]" or "x y" (not including the "") /// \param is An istream from which to read
     /// \param v [out] - output vector
     /// \returns a reference to the istream, with any error flags set if
     /// a parsing error occurs
@@ -108,7 +107,7 @@ struct std::formatter<turtlelib::Point2D, CharT> : std::formatter<double, CharT>
 {
     template<typename FormatContext>
     auto format(const turtlelib::Point2D& p, FormatContext& ctx) const {
-        // Citation Theo
+        // Citation Theo # Use the proper inline citation format
         return std::format_to(ctx.out(), "({}, {})", p.x, p.y);
     }
 };

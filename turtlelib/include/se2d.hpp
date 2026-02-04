@@ -134,6 +134,7 @@ namespace turtlelib
 template<class CharT>
 struct std::formatter<turtlelib::Transform2D, CharT>
 {
+    // we use doubles not floats, should use the double formatter
     std::formatter<float, CharT> float_formattter;
     bool unit = false;
     bool rad = true;
@@ -161,6 +162,7 @@ struct std::formatter<turtlelib::Transform2D, CharT>
     auto format(const turtlelib::Transform2D& T, auto & ctx) const{
         turtlelib::Vector2D v = T.translation();
         double theta = T.rotation();
+        // should be using the floating point format specified, not overriding with your own choice here
         if(unit && rad==false){
             return std::format_to(ctx.out(), "{{<{:.5f}> degrees, <{:.5f}>, <{:.5f}>}}", theta, v.x, v.y);
         }
@@ -184,6 +186,7 @@ struct std::formatter<turtlelib::Transform2D, CharT>
 template<class CharT>
 struct std::formatter<turtlelib::Twist2D, CharT>
 {
+    // use double formatter
     std::formatter<float, CharT> float_formatter;
     bool deg = false;
     bool unit = false;
@@ -205,6 +208,7 @@ struct std::formatter<turtlelib::Twist2D, CharT>
         return it;
     }
     auto format(const turtlelib::Twist2D & tw, auto & fmt_ctx) const {
+        // overriding the choice of floating point format here
         if (deg && unit) {
             return std::format_to(fmt_ctx.out(), "<{:.5f} deg/s, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
         }

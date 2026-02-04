@@ -53,6 +53,7 @@ public:
   : Node("nusim"), timestep_(0)
   {
         // Specify parameters
+      // unnecessary use of this->
     this->declare_parameter<double>("rate", 100.0);
     this->declare_parameter<double>("x0", 0.0);
     this->declare_parameter<double>("y0", 0.0);
@@ -71,6 +72,7 @@ public:
 
 
         // Create buffer
+    // what tfs are you listening to? these arene't used anywhere
     tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
 
         // Create listener
@@ -185,7 +187,7 @@ private:
     const std::shared_ptr<std_srvs::srv::Empty::Response> response
   )
   {
-    (void) request_header;
+      (void) request_header; // you can omit the unused argument names from the function prototype to avoid the warning
     (void) request;
     (void) response;
     timestep_ = 0;
@@ -269,13 +271,14 @@ private:
   void create_obstacles()
   {
         // Citation [2]
+      // the code in this citation makes no sense: why is there a loop?
     visualization_msgs::msg::MarkerArray obs_arr;
     for (size_t i = 0; i < obstacle_x.size(); ++i) {
       if (obstacle_x.size() != obstacle_y.size()) {
         throw std::runtime_error("obstacles x and y lists must be the same size");
       }
       // End Citation
-      double x = obstacle_x[i];
+      double x = obstacle_x[i]; //.at
       double y = obstacle_y[i];
       visualization_msgs::msg::Marker marker;
       marker.header.frame_id = "nusim/world";
@@ -306,6 +309,9 @@ private:
     }
     obs_pub_->publish(obs_arr);
   }
+
+    /// generally you should list all member variables togeterh and
+    /// all the private functins together, rather than splitting them
   rclcpp::TimerBase::SharedPtr rate_timer_;
   rclcpp::TimerBase::SharedPtr broadcast_timer_;
 

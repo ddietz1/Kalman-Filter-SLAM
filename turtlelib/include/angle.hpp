@@ -25,7 +25,7 @@ namespace turtlelib
         // constexpr means that the function can be computed at compile time
         // if given compile-time constants as input, and therefore
         // it's definition must be visible in any compilation unit that uses it.
-        bool equal = false;
+        bool equal = false; // this is a redundant if statement
         if (std::abs(d1 - d2) < epsilon) {
             equal = true;
         }
@@ -42,8 +42,8 @@ namespace turtlelib
         // would need to define your own constant for pi.
         // You should use the standardized value now
         using std::numbers::pi;
-        double angle{};
-        angle = deg * (pi / 180);
+        double angle{}; // // just return directly no intermediate variable need
+        angle = deg * (pi / 180); //180.0
         return angle;
     }
 
@@ -54,7 +54,7 @@ namespace turtlelib
     {
         using std::numbers::pi;
         double angle{};
-        angle = rad * (180 / pi);
+        angle = rad * (180 / pi); //180.0
         return angle;
     }
 
@@ -65,7 +65,7 @@ namespace turtlelib
     constexpr double normalize_angle(double rad)
     {
         // NOTE: You will receive partial credit only if this function uses loops.
-        double angle{};
+        double angle{}; // just return directly, no intermediate variable
         angle = std::atan2(std::sin(rad), std::cos(rad));
         return angle;
     }

@@ -68,6 +68,8 @@ namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
 }}
 
 // Function to create a 3x3 transformation matrix
+// This should be a static function or in an anonymous namespace
+// Also, why is this function here: it's not called by anything
 std::array<std::array<double, 3>, 3> Mat3(double theta_, turtlelib::Vector2D trans_) 
 {
     return  {{
@@ -129,14 +131,14 @@ turtlelib::Twist2D turtlelib::Transform2D::operator()(Twist2D v) const
     // construct the adjoint, 3x3 for SE2
     const double cos = std::cos(theta_);
     const double sin = std::sin(theta_);
-    double AdT21 = trans_.y;
+    double AdT21 = trans_.y; // const auto
     double AdT22 = cos;
     double AdT23 = -sin;
     double AdT31 = -trans_.x;
     double AdT32 = sin;
     double AdT33 = cos;
     // bottom row is just 0, 0, 1
-    Twist2D new_v;
+    Twist2D new_v; // no need for temporary, can just return the whole thing
     new_v.omega = v.omega;
     new_v.x = v.omega * AdT21 + v.x * AdT22 + v.y * AdT23;
     new_v.y = v.omega * AdT31 + v.x * AdT32 + v.y * AdT33;
@@ -152,7 +154,7 @@ turtlelib::Transform2D turtlelib::Transform2D::inv() const
     const double sin = std::sin(theta_);
     Vector2D inv_translation = {(-cos * trans_.x - sin * trans_.y), (sin * trans_.x - cos * trans_.y)};
     double inv_theta = -theta_;
-    Transform2D inv(inv_translation, inv_theta);
+    Transform2D inv(inv_translation, inv_theta); // just return {inv_translation, inv_theta};
     return inv;
 }
 
@@ -210,11 +212,12 @@ std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D &
     bool brace = false;
     bool rad = true;
     Vector2D v;
-    double theta;
+    double theta; // uninitialized variable
     if (is.peek() == '{') {
         brace = true;
         is.get();
     }
+    // this long series of if statement can likely be reduced significantly
     if (brace == false) {
         if(!(is >> theta)) {
             is.setstate(std::ios::failbit);
