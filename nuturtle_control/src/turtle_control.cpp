@@ -2,11 +2,15 @@
 /// \brief ros2 node for controlling the turtle in real life or rviz simulation
 ///
 /// PARAMETERS:
-///
+///     wheel_radius(double): The radius of each wheel of the robot
+///     track_width(double): The distance between each wheel on the robot
+///     encoder_ticks_per_rad(double): Number of ticks of the encoder per radian
 /// PUBLISHES:
-///
+///     WheelCommand msgs on the "wheel_cmd" topic
+///     JointState msgs on the "joint_states" topic
 /// SUBSCRIBES:
-///
+///     Twist msgs on the "cmd_vel" topic
+///     SensorData msgs on the "sensor data" topic
 /// SERVERS:
 ///
 /// CLIENTS:
@@ -15,6 +19,7 @@
 #include "turtlelib/diff_drive.hpp"
 #include <numbers>
 #include <cmath>
+#include <vector>
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/string.hpp"
 #include "std_msgs/msg/u_int64.hpp"
@@ -108,13 +113,30 @@ public:
       double arc_right = vel_r * wheel_rad;
       double arc_left = vel_l * wheel_rad;
 
-      double omega = (arc_right - arc_left)/track_width;
-
       // Update config
-      bot.update_config(phi);
       sensor_msgs::msg::JointState joint;
       // Need a name(?), position(?), velocity(check) and effort(?)
+      auto joint_state_msg = sensor_msgs::msg::JointState();
+      joint_state_msg.header.stamp = this->get_clock()->now();
+      joint_state_msg.header.frame_id = "base_footprint";
 
+      // Names
+      joint_state_msg.name.push_back("wheel_right");
+      joint_state_msg.name.push_back("wheel_left");
+
+      // Positions
+      joint_state_msg.position.push_back(phi.right);
+      joint_state_msg.position.push_back(phi.left);
+
+      // Velocities
+      joint_state_msg.velocity.push_back(vel_r);
+      joint_state_msg.velocity.push_back(vel_l);
+
+      // Effort(assuming zero)
+      joint_state_msg.effort.push_back(0.0);
+      joint_state_msg.effort.push_back(0.0);
+
+      this->joint_state_pub_->publish(joint_state_msg);
     }
 
     // Create subscribers

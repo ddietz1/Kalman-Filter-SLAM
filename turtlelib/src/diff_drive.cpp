@@ -36,14 +36,19 @@ Transform2D turtlelib::DiffDrive::track_bot_config() const
 
 void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
 {
+    // updates the robot configuration and returns the new twist
+
     // Declare constants
     double x_dot_b;  // Velocities in body frame
     double y_dot_b;
+
     // Grab current wheel position
     WheelCoord current_phi = track_wheel_pos();
+
     // Grab current robot pose
     Transform2D current_pose = track_bot_config();
     Vector2D current_trans = current_pose.translation();
+
     double theta = current_pose.rotation();
     double delta_phir = new_phi.right - current_phi.right;  // This is in one unit time so this is the derivative
     double delta_phil = new_phi.left - current_phi.left;
@@ -53,11 +58,10 @@ void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
     double arc_left = delta_phil * wheel_rad_;
 
     // Compute distance
-
     double Vb = (arc_right + arc_left)/2;
     double omega = (arc_right - arc_left)/wheel_dist_;
-    // Compute x and y projections of body velocity
 
+    // Determine if the path is straight or circular
     if (std::abs(omega) < 1e-6) {
         x_dot_b = Vb;
         y_dot_b = 0.0;
@@ -81,7 +85,6 @@ void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
     // Store the new configuration
     configuration_ = Transform2D({new_x, new_y}, std::atan2(std::sin(new_theta), std::cos(new_theta)));
     phi_ = new_phi;
-
 }
 
 Wheel_vel turtlelib::DiffDrive::compute_wheel_velocity(const Twist2D tw_b)
@@ -105,6 +108,29 @@ Wheel_vel turtlelib::DiffDrive::compute_wheel_velocity(const Twist2D tw_b)
     double phi_dot_l = (-wheel_dist_ / wheel_rad_) * tw_b.omega + (1 / wheel_rad_) * tw_b.x;
 
     return {phi_dot_r, phi_dot_l};
+}
+
+Twist2D turtlelib::DiffDrive::compute_body_twist(const WheelCoord new_phi)
+{
+    // Calculate body twist given new wheel angles
+
+    // Grab old wheel positons
+    WheelCoord phi = track_wheel_pos();
+
+    // Compute velocity
+    double dphi_r = wheel_rad_ * (new_phi.right - phi.right);
+    double dphi_l = wheel_rad_ * (new_phi.left - phi.left);
+
+    Twist2D body_tw;
+    body_tw.omega = (dphi_r - dphi_l) / wheel_dist_;
+    body_tw.x = 0.5 * (dphi_r + dphi_l);
+    body_tw.y = 0.0;
+    return body_tw;
+}   
+
+void turtlelib::DiffDrive::force_config(const Transform2D config)
+{
+    configuration_ = config;
 }
 
 turtlelib::DiffDrive::DiffDrive(WheelCoord wheels, Transform2D configuration, double wheel_rad_, double wheel_dist_)

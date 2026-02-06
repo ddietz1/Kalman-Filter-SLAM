@@ -45,6 +45,10 @@ namespace turtlelib
         /// \returns BotConfig object
         Transform2D track_bot_config() const;
 
+        /// \brief Force the bot to reset to a requested config
+        /// \param config Configuration for the bot to be reset
+        void force_config(const Transform2D config);
+
         // Forward Kinematrics functions
         /// \brief Update the robot pose given new wheel positions
         void update_config(const WheelCoord new_phi);
@@ -52,6 +56,10 @@ namespace turtlelib
         // Inverse Kinematics functions
         /// \brief Compute wheel velocities required to make to make the robot move with a given body twist
         Wheel_vel compute_wheel_velocity(const Twist2D tw_b);
+
+        // Helper function for computing twist based on new wheel pos
+        Twist2D compute_body_twist(const WheelCoord new_phi);
+
 
     private:
         WheelCoord phi_;
