@@ -103,11 +103,13 @@ private:
 
   // Create callbacks
   void initial_pose_callback(
-    const std::shared_ptr<nuturle_control_interfaces::srv::Config::Request> request,
+    const std::shared_ptr<nuturtle_control_interfaces::srv::Config::Request> request,
     const std::shared_ptr<std_srvs::srv::Empty::Response> response
+  )
+  {
     RCLCPP_INFO(this->get_logger(), "Initial Pose provided");
     bot.force_config(turtlelib::Transform2D{request->x, request->y}, request->theta)
-  )
+  }
 
   void joint_state_callback(sensor_msgs::msg::JointState::SharedPtr msg)
     {
