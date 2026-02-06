@@ -36,8 +36,8 @@
 #include "visualization_msgs/msg/marker.hpp"
 #include <tf2/LinearMath/Quaternion.h>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
-#include "nuturtlebot_msgs/msg/SensorData.hpp"
-#include "nuturtlebot_msgs/msg/WheelCommands.hpp"
+#include "nuturtlebot_msgs/msg/sensor_data.hpp"
+#include "nuturtlebot_msgs/msg/wheel_commands.hpp"
 using namespace turtlelib;
 /// \brief Class to enable control of the turtlebot
 class turtle_control : public rclcpp::Node

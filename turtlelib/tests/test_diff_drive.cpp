@@ -10,7 +10,7 @@ TEST_CASE("Straight line driving")
 {
     // Create a Diff Drive object
     DiffDrive bot({0.0, 0.0}, {{0.0, 0.0}, 0.0}, 1.0, 2.0);
-    // Twist2D tw = {0.0, 2.0, 0.0}; // Body twist with positive x velocity
+
     SECTION("Drive forward")
     {
         WheelCoord phi{2.0, 2.0};

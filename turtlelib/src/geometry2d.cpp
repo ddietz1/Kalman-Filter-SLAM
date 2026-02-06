@@ -36,6 +36,27 @@ Vector2D operator*(const Vector2D & v, const double scalar)
     };
 }
 
+Vector2D & Vector2D::operator+=(const Vector2D & rhs)
+{
+    x = x + rhs.x;
+    y = y + rhs.y;
+    return *this;
+}
+
+Vector2D & Vector2D::operator-=(const Vector2D & rhs)
+{
+    x = x - rhs.x;
+    y = y - rhs.y;
+    return *this;
+}
+
+Vector2D & Vector2D::operator*=(const double s)
+{
+    x *= s;
+    y *= s;
+    return *this;
+}
+
 double dot(const Vector2D & v1, const Vector2D & v2)
 {
     return double{v1.x * v2.x + v1.y * v2.y};

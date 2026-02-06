@@ -57,6 +57,16 @@ namespace turtlelib
 
         /// \brief the y coordinate
         double y = 0.0;
+
+        /// \brief Vector addition
+        /// \param rhs Vector2D
+        Vector2D & operator+=(const Vector2D & rhs);
+
+        /// \brief Vector subtraction
+        /// \param rhs Vector2D
+        Vector2D & operator-=(const Vector2D & rhs);
+
+        Vector2D & operator*=(const double s);
     };
 
     /// \brief Subtracting one point from another yields a vector
