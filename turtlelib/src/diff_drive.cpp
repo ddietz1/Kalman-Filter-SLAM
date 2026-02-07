@@ -104,8 +104,8 @@ Wheel_vel turtlelib::DiffDrive::compute_wheel_velocity(const Twist2D tw_b)
 
     // Solve for angular velocity of each wheel
     // No y component due to no slipping constraint
-    double phi_dot_r = (wheel_dist_ / wheel_rad_) * tw_b.omega + (1 / wheel_rad_) * tw_b.x;
-    double phi_dot_l = (-wheel_dist_ / wheel_rad_) * tw_b.omega + (1 / wheel_rad_) * tw_b.x;
+    double phi_dot_r = (wheel_dist_ / 2) * tw_b.omega + (1 / wheel_rad_) * tw_b.x;
+    double phi_dot_l = (-wheel_dist_ / 2) * tw_b.omega + (1 / wheel_rad_) * tw_b.x;
 
     return {phi_dot_r, phi_dot_l};
 }

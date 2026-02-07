@@ -16,7 +16,7 @@
 /// CLIENTS:
 ///
 
-#include "turtlelib/diff_drive.hpp"
+#include "diff_drive.hpp"
 #include <numbers>
 #include <cmath>
 #include <vector>

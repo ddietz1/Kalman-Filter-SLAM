@@ -12,6 +12,7 @@ find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nuturtlebot_msgs REQUIRED)
 find_package(turtlelib REQUIRED)
+find_package(std_srvs REQUIRED)
 
 # Executable
 add_executable(turtle_control src/turtle_control.cpp)
@@ -49,4 +50,19 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-ament_package()
+include(CTest)
+if(Build_TESTING)
+    find_package(Catch2 3 REQUIRED)
+
+    add_executable(
+        turtle_control_tests
+        tests/test_turtle_control.cpp
+    )
+
+    target_link_libraries(
+        turtle_control_tests
+        turtle_control
+        Catch2:Catch2WithMain
+    )
+    add_test(NAME turtle_control_tests COMMAND turtle_control_tests)
+endif()

@@ -95,13 +95,4 @@ if(BUILD_TESTING)
     )
 
     add_test(NAME turtlelib_tests COMMAND turtlelib_tests)
-
-#    add_executable(test_se2d
-#            test/test_se2d.cpp
-#    )
-#    target_link_libraries(test_se2d
-#            turtlelib
-#            Catch2::Catch2WithMain
-#    )
-#    add_test(NAME test_se2d COMMAND test_se2d)
 endif()
