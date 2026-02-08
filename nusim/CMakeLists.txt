@@ -15,6 +15,9 @@ find_package(geometry_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
+find_package(turtlelib REQUIRED)
+find_package(nuturtlebot_msgs REQUIRED)
+
 add_executable(nusim src/nusim.cpp)
 
 target_link_libraries(
@@ -25,7 +28,11 @@ target_link_libraries(
   ${tf2_TARGETS}
   ${tf2_ros_TARGETS}
   ${tf2_geometry_msgs_TARGETS}
+  ${nuturtlebot_msgs_TARGETS}
+  turtlelib::turtlelib
 )
+
+# target_link_libraries(nusim turtlelib::turtlelib)
 
 install(TARGETS nusim DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch

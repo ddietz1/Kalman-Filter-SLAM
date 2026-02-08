@@ -12,9 +12,9 @@
   <xacro:property name="namespace" value="$(arg namespace)"/>
   <xacro:property name="diff_params_yaml" value="$(find nuturtle_description)/config/diff_params.yaml"/>
   <xacro:property name="dict1" value="${xacro.load_yaml(diff_params_yaml)}"/>
-  <xacro:property name="wheel_radius" value="${dict1['/**']['ros_parameters']['wheel_radius']}"/>
-  <xacro:property name="track_width" value="${dict1['/**']['ros_parameters']['track_width']}"/>
-  <xacro:property name="collision_radius" value="${dict1['/**']['ros_parameters']['collision_radius']}"/>
+  <xacro:property name="wheel_radius" value="${dict1['/**']['ros__parameters']['wheel_radius']}"/>
+  <xacro:property name="track_width" value="${dict1['/**']['ros__parameters']['track_width']}"/>
+  <xacro:property name="collision_radius" value="${dict1['/**']['ros__parameters']['collision_radius']}"/>
 
   <!-- Init colour -->
   <material name="black">

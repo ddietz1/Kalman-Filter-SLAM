@@ -125,7 +125,6 @@ private:
   void joint_state_callback(sensor_msgs::msg::JointState::SharedPtr msg)
     {
     
-    RCLCPP_INFO(this->get_logger(), "JointState Callback");
     // Update internal odometry state
     turtlelib::WheelCoord phi = {msg->position[0], msg->position[1]}; //Right, Left
     

@@ -29,6 +29,7 @@
 #include <functional>
 #include <vector>
 #include <array>
+#include "diff_drive.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/string.hpp"
 #include "std_msgs/msg/u_int64.hpp"
@@ -42,7 +43,16 @@
 #include "visualization_msgs/msg/marker_array.hpp"
 #include "visualization_msgs/msg/marker.hpp"
 #include <tf2/LinearMath/Quaternion.h>
-#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp> // for toMsg (often easiest)
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
+#include "nuturtlebot_msgs/msg/wheel_commands.hpp"
+#include "nuturtlebot_msgs/msg/sensor_data.hpp"
+
+using turtlelib::DiffDrive;
+using turtlelib::Twist2D;
+using turtlelib::Wheel_vel;
+using turtlelib::WheelCoord;
+using turtlelib::Transform2D;
+using turtlelib::Vector2D;
 using namespace std::chrono_literals;
 
 /// \brief class to create the simulator
@@ -66,30 +76,15 @@ public:
     this->declare_parameter<std::vector<double>>("obstacles.x", std::vector<double>{1.0, 2.0, 3.0});
     this->declare_parameter<std::vector<double>>("obstacles.y",
       std::vector<double>{-1.0, 2.0, -3.0});
+    this->declare_parameter<double>("motor_cmd_per_rad_sec", 0.024);
+    this->declare_parameter<double>("wheel_radius", 0.033);
+    this->declare_parameter<double>("track_width", 0.16);
+    this->declare_parameter<double>("encoder_ticks_per_rad", 6.28);
 
-        // Create dynamic broadcaster - red/base_footprint -> nusim/world
-
-
-        // Create buffer
-    tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
-
-        // Create listener
-    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
-
-        // Create broadcaster
-    tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
-
-        // Create publishers
-    // Citation [2]
-    rclcpp::QoS qos(10);
-    qos.transient_local();
-    // End Citation
-    marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_walls", qos);
-    obs_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_obstacles",
-      qos);
-
-    publisher_ = this->create_publisher<std_msgs::msg::UInt64>("~/timestep", 10);
-
+    encoder_ticks_per_rad = this->get_parameter("encoder_ticks_per_rad").as_double();
+    motor_cmd_per_rad_sec = this->get_parameter("motor_cmd_per_rad_sec").as_double();
+    wheel_rad = this->get_parameter("wheel_radius").as_double();
+    track_width = this->get_parameter("track_width").as_double();
     Hz_ = this->get_parameter("rate").as_double();
     x0_ = this->get_parameter("x0").as_double();
     y0_ = this->get_parameter("y0").as_double();
@@ -103,6 +98,42 @@ public:
 
     obstacle_x = this->get_parameter("obstacles.x").as_double_array();
     obstacle_y = this->get_parameter("obstacles.y").as_double_array();
+    // Create dynamic broadcaster - red/base_footprint -> nusim/world
+
+
+    // Create buffer
+    tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
+
+        // Create listener
+    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
+
+        // Create broadcaster
+    tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
+
+        // Create publishers
+    // Citation [2]
+    rclcpp::QoS qos(10);
+    qos.transient_local();
+    // End Citation
+
+    // Create Publishers
+    marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_walls", qos);
+    obs_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_obstacles",
+      qos);
+
+    publisher_ = this->create_publisher<std_msgs::msg::UInt64>("~/timestep", 10);
+
+    red_sensor_data_pub = this->create_publisher<nuturtlebot_msgs::msg::SensorData>(
+      "red/sensor_data",
+      qos
+    );
+
+    // Create Subscribers
+    red_wheel_cmd = this->create_subscription<nuturtlebot_msgs::msg::WheelCommands>(
+      "red/wheel_cmd",
+      10,
+      std::bind(&nusimulator::red_wheel_cmd_callback, this, std::placeholders::_1)
+    );
 
     // Citation [2]
     auto period = std::chrono::duration<double>(1.0 / Hz_);
@@ -133,9 +164,19 @@ public:
     );
     create_walls();
     create_obstacles();
+
+    // Create Diff Drive Object
+    bot = DiffDrive(
+    WheelCoord{0.0, 0.0},
+    Transform2D{Vector2D{0.0, 0.0}, 0.0},
+    wheel_rad,
+    track_width);
   }
 
 private:
+  // Diff Drive object
+  DiffDrive bot{0.0, 0.0};
+
   /// \brief structure to handle the wall objects
     // Citation [2]
   struct Wall
@@ -150,6 +191,10 @@ private:
   double y0_{0.0};
   double theta0_{0.0};
   double Hz_{100.0};
+  double motor_cmd_per_rad_sec;
+  double encoder_ticks_per_rad;
+  double wheel_rad;
+  double track_width;
 
   double arena_length{10.0};
   double arena_width{10.0};
@@ -161,11 +206,18 @@ private:
   double obstacle_rad{0.1};
   double obstacle_height{0.25};
 
+  // Variables
   std::vector<double> obstacle_x;
   std::vector<double> obstacle_y;
+  Wheel_vel vel_{0.0, 0.0}; // Initially at rest
+  WheelCoord pos_{0.0, 0.0}; // Initially at zero
+  Transform2D config_{{0.0, 0.0}, 0.0};
 
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr obs_pub_;
+  rclcpp::Publisher<nuturtlebot_msgs::msg::SensorData>::SharedPtr red_sensor_data_pub;
+  
+  rclcpp::Subscription<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr red_wheel_cmd;
 
   /// \brief Called every timer tick, right now just publishes a simple message
     // End Citation
@@ -174,6 +226,26 @@ private:
     std_msgs::msg::UInt64 msg;
     msg.data = timestep_++;
     publisher_->publish(msg);
+    /// \todo Update wheel positions with vel_
+    pos_.right = vel_.right_vel * (1.0 / Hz_);
+    pos_.left = vel_.left_vel * (1.0 / Hz_);
+
+    /// \todo Publish them on red/sensor_data as a SensorData msg
+    // Convert to SensorData
+    nuturtlebot_msgs::msg::SensorData data;
+    data.stamp = this->get_clock()->now();
+    data.left_encoder = pos_.left * encoder_ticks_per_rad;
+    data.right_encoder = pos_.right * encoder_ticks_per_rad;
+
+    red_sensor_data_pub->publish(data);
+    /// \todo Use forward kinematics from DiffDrive update the position of the red robot and publish the appropriate frame
+    bot.update_config(pos_);
+
+    // Grab new bot config and update member variables for tf broadcast
+    config_ = bot.track_bot_config();
+    x0_ = config_.translation().x;
+    y0_ = config_.translation().y;
+    theta0_ = config_.rotation();
   }
   /// \brief Service callback to reset the simulator to its initial state
   /// \param request_header
@@ -301,11 +373,42 @@ private:
       marker.color.r = 1.0f;
       marker.color.g = 0.0f;
       marker.color.b = 0.0f;
-      marker.color.a = 1.0;         // Don't forget to set the alpha!
+      marker.color.a = 1.0;
       obs_arr.markers.push_back(marker);
     }
     obs_pub_->publish(obs_arr);
   }
+
+  void red_wheel_cmd_callback(const nuturtlebot_msgs::msg::WheelCommands::SharedPtr msg)
+  {
+    // Sets the wheel velocities of the robot
+    // Clamp values to [-265, 265]
+    int right_vel_mcu;
+    int left_vel_mcu;
+    if (msg->right_velocity > 265)
+    {
+      right_vel_mcu = 265;
+    }
+    else if (msg->right_velocity < -265)
+    {
+      right_vel_mcu = -265;
+    }
+    if (msg->left_velocity > 265)
+    {
+      left_vel_mcu = 265;
+    }
+    else if (msg->left_velocity < -265)
+    {
+      left_vel_mcu = -265;
+    }
+    else {
+      right_vel_mcu = msg->right_velocity;
+      left_vel_mcu = msg->left_velocity;
+    }
+    vel_.right_vel = right_vel_mcu / motor_cmd_per_rad_sec;  // Now rad/sec for velocity
+    vel_.left_vel = left_vel_mcu / motor_cmd_per_rad_sec;
+  };
+
   rclcpp::TimerBase::SharedPtr rate_timer_;
   rclcpp::TimerBase::SharedPtr broadcast_timer_;
 
