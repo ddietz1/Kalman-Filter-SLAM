@@ -104,8 +104,8 @@ Wheel_vel turtlelib::DiffDrive::compute_wheel_velocity(const Twist2D tw_b)
 
     // Solve for angular velocity of each wheel
     // No y component due to no slipping constraint
-    double phi_dot_r = (wheel_dist_ / 2) * tw_b.omega + (1 / wheel_rad_) * tw_b.x;
-    double phi_dot_l = (-wheel_dist_ / 2) * tw_b.omega + (1 / wheel_rad_) * tw_b.x;
+    double phi_dot_r = ((wheel_dist_ / 2) * tw_b.omega + tw_b.x) / wheel_rad_;
+    double phi_dot_l = ((-wheel_dist_ / 2) * tw_b.omega + tw_b.x) / wheel_rad_;
 
     return {phi_dot_r, phi_dot_l};
 }
@@ -134,4 +134,7 @@ void turtlelib::DiffDrive::force_config(const Transform2D config)
 }
 
 turtlelib::DiffDrive::DiffDrive(WheelCoord wheels, Transform2D configuration, double wheel_rad_, double wheel_dist_)
-: phi_{wheels}, configuration_{configuration}, wheel_rad_{wheel_rad_}, wheel_dist_{wheel_dist_} {}  // These need to be set from the yaml
+: phi_{wheels}, configuration_{configuration}, wheel_rad_{wheel_rad_}, wheel_dist_{wheel_dist_} {}
+
+turtlelib::DiffDrive::DiffDrive(double wheel_rad_, double wheel_dist_) :
+phi_(), configuration_(), wheel_rad_{wheel_rad_}, wheel_dist_{wheel_dist_} {}

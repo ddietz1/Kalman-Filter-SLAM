@@ -1,0 +1,14 @@
+<launch>
+    <!-- <arg name="result_file" default="$(find-pkg-share nuturtle_control)/test_results/turtle_odom_test.xml"/> -->
+    <node pkg="nuturtle_control" exec="odometry" output="screen">
+        <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml" />
+        <param name="body_id" value="base_footprint"/>
+        <param name="odom_id" value="odom"/>
+        <param name="wheel_left" value="left"/>
+        <param name="wheel_right" value="right"/>
+    </node>
+
+    <node pkg="nuturtle_control" exec="turtle_odom_test_node" output="screen"/>
+
+    <node pkg="joint_state_publisher" exec="joint_state_publisher" output="screen"/>
+</launch>

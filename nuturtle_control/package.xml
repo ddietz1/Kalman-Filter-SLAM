@@ -24,9 +24,13 @@
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>nuturtlebot_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <depend>nuturtle_control_interfaces</depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
+  <test_depend>catch_ros2</test_depend>
+  <test_depend>catch2</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

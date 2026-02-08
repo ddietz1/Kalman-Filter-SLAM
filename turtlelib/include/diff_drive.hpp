@@ -32,6 +32,11 @@ namespace turtlelib
     {
     public:
         /// \brief constructor for a Diff Drive class object
+        /// \param wheel_rad_ Radius of the wheels
+        /// \param wheel_dist_ Distance between each wheel center
+        DiffDrive(double wheel_rad_, double wheel_dist_);
+
+        /// \brief constructor for a Diff Drive class object
         /// \param wheels Initial rotation angle of each wheel
         /// \param configuration Initial config(Transform2D) of the robot
         /// \param wheel_rad_ Radius of the wheels

@@ -1,5 +1,5 @@
 /**:
-  ros_parameters:
+  ros__parameters:
     wheel_radius: 0.033
     track_width: 0.16
     motor_cmd_max: 265
