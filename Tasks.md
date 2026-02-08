@@ -32,5 +32,7 @@ Task D.3 - Still need to put together that doc/Kinematics file
 Task E.1
 Task E.2
 Task E.3
+Task E.4 - Not sure about circle test, I have a launch file but that feels insufficient. Also do not have the srv test for odom
+
 
 

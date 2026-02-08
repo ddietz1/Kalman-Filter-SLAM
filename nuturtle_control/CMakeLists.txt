@@ -22,6 +22,7 @@ find_package(nuturtle_control_interfaces REQUIRED)
 
 add_executable(turtle_control src/turtle_control.cpp)
 add_executable(odometry src/odometry.cpp)
+add_executable(circle src/circle.cpp)
 
 ament_target_dependencies(turtle_control
   rclcpp
@@ -50,11 +51,26 @@ ament_target_dependencies(odometry
   nuturtle_control_interfaces
 )
 
+ament_target_dependencies(circle
+  rclcpp
+  std_msgs
+  std_srvs
+  geometry_msgs
+  sensor_msgs
+  tf2_ros
+  nav_msgs
+  nuturtle_control_interfaces
+)
+
 target_link_libraries(turtle_control
   turtlelib::turtlelib
 )
 
 target_link_libraries(odometry
+  turtlelib::turtlelib
+)
+
+target_link_libraries(circle
   turtlelib::turtlelib
 )
 
@@ -65,7 +81,7 @@ target_include_directories(turtle_control PUBLIC
 )
 
 # Install
-install(TARGETS turtle_control odometry
+install(TARGETS turtle_control odometry circle
         DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY launch
@@ -136,6 +152,7 @@ if(BUILD_TESTING)
   install(FILES
     test/turtle_control_test.launch.xml
     test/turtle_odom_test.launch.xml
+    test/turtle_circle_test.launch.xml
     DESTINATION share/${PROJECT_NAME}
   )
 

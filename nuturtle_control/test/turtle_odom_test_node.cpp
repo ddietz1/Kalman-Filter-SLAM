@@ -78,3 +78,14 @@ REQUIRE(t.transform.rotation.y == 0.0);
 REQUIRE(t.transform.rotation.z == 0.0);
 REQUIRE(t.transform.rotation.w == 1.0);
 }
+
+// TEST_CASE("initial pose service")
+// {
+// auto node = rclcpp::Node::make_shared("odom_test_node");
+
+// auto start = std::chrono::steady_clock::now();
+// auto duration = std::chrono::milliseconds(2000);
+
+// // Call service
+
+// }
