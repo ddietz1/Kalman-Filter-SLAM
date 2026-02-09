@@ -7,6 +7,10 @@
 #include <array>
 #include <numbers>
 
+using turtlelib::Transform2D;
+using turtlelib::Twist2D;
+using turtlelib::Point2D;
+
 namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
 {
     bool carrot = false;
@@ -65,7 +69,7 @@ namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
         tw.omega = tw.omega * (std::numbers::pi / 180);
     }
     return is;
-}}
+}
 
 // ID Transform
 turtlelib::Transform2D::Transform2D() : theta_(0.0), trans_{0.0, 0.0} {};
@@ -132,10 +136,22 @@ turtlelib::Twist2D turtlelib::Transform2D::operator()(Twist2D v) const
     new_v.x = v.omega * AdT21 + v.x * AdT22 + v.y * AdT23;
     new_v.y = v.omega * AdT31 + v.x * AdT32 + v.y * AdT33;
     return {new_v};
-
 }
 
-turtlelib::Transform2D turtlelib::Transform2D::integrate_twist(const Twist2D & tw)
+Twist2D& operator*=(Twist2D& tw, const double s)
+{
+    tw.x *= s;
+    tw.y *= s;
+    tw.omega *= s;
+    return tw;
+}
+
+Twist2D operator*(Twist2D tw, const double s)
+{
+    return tw *= s;
+}
+
+Transform2D Transform2D::integrate_twist(Twist2D & tw)
 {
     /// Use formula from Modern Robotics
     // Start by setting up ID transform
@@ -199,7 +215,7 @@ turtlelib::Transform2D & turtlelib::Transform2D::operator*=(const Transform2D & 
 /// \param rhs - the right hand operand
 /// \return the composition of the two transforms
 /// HINT: This function should be implemented in terms of *=
-turtlelib::Transform2D turtlelib::operator*(turtlelib::Transform2D lhs, const turtlelib::Transform2D & rhs)
+Transform2D operator*(Transform2D lhs, const Transform2D & rhs)
 {
     lhs *= rhs;
     return lhs;
@@ -219,12 +235,7 @@ double turtlelib::Transform2D::rotation() const
     return theta_;
 }
 
-// turtlelib::Transform2D turtlelib::Transform2D::integrate_twist(const Twist2D & tw)
-// {
-
-// }
-
-std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D & tf)
+std::istream & operator>>(std::istream & is, Transform2D & tf)
 {
     bool brace = false;
     bool rad = true;
@@ -351,4 +362,5 @@ std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D &
     }
     tf = turtlelib::Transform2D(turtlelib::Vector2D{v.x, v.y}, theta);
     return is;
+}
 }

@@ -35,6 +35,37 @@ TEST_CASE("Reads a Point2D from user input stream") {
     REQUIRE_THAT(point.y, Catch::Matchers::WithinRel(3.0, 1e-6));
 }
 
+TEST_CASE("Vector addition to itself")
+{
+    Vector2D v{1.0, 1.0};
+    Vector2D v_other{2.0, 2.0};
+
+    v += v_other;
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinRel(3.0, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinRel(3.0, 1e-6));
+}
+
+TEST_CASE("Vector subtraction to itself")
+{
+    Vector2D v{1.0, 1.0};
+    Vector2D v_other{1.0, 0.0};
+
+    v -= v_other;
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinRel(0.0, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinRel(1.0, 1e-6));
+}
+
+TEST_CASE("Vector multiplication to itself")
+{
+    Vector2D v{1.0, 1.0};
+    double s{3.0};
+
+    v *= s;
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinRel(3.0, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinRel(3.0, 1e-6));
+}
+
 TEST_CASE("Reads a Vector2D from user input stream") {
     std::istringstream is ("[2.9, 3.4]");
     Vector2D v;

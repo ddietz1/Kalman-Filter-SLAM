@@ -95,17 +95,19 @@ namespace turtlelib
 
         /// \brief Integrate a twist for one time unit
         /// \param tw Twist2D object
-        Transform2D integrate_twist(const Twist2D & tw);
-
-        /// \brief see std::formatter for the Transform2D
-        // template<class CharT>
-        // friend struct std::formatter<Transform2D, CharT>;
+        Transform2D integrate_twist(Twist2D & tw);
 
     private:
         double theta_;
         Vector2D trans_;
     };
 
+    /// \brief Multiply a twist by a scalar
+    /// \returns the multiplied Twist2D
+    Twist2D operator*(Twist2D tw, const double s);
+
+    /// \brief Mulitply a twist by a scalar
+    Twist2D& operator*=(Twist2D& tw, const double s);
 
     /// \brief Read a transformation from stdin
     /// Should be able to read input either as:
