@@ -1,10 +1,12 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include "../include/geometry2d.hpp"
+#include "geometry2d.hpp"
 #include <iostream>
 #include <sstream>
 #include <numbers>
-using namespace turtlelib;
+using turtlelib::Point2D;
+using turtlelib::Vector2D;
+
 TEST_CASE("Vector2D subtraction works") {
     Point2D head = {1.0, 2.0};
     Point2D tail = {2.0, 3.5};

@@ -6,13 +6,15 @@
 #include <string>
 #include <cmath>
 void converter() {
-    using namespace turtlelib;
-    double angle{};
+    using turtlelib::deg2rad;
+    using turtlelib::normalize_angle;
+    using turtlelib::rad2deg;
     std::string unit{};
     double converted_normal_angle{};
     std::string other_unit{};
     while (std::cin)
     {
+    double angle{};
     std::cout << "Enter an angle: <angle> <deg|rad>, (CTRL-D to exit)\n" << '\n';
     std::cin >> angle;
     std::cin >> unit;

@@ -1,12 +1,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include "../include/se2d.hpp"
-#include "../include/geometry2d.hpp"
+#include "se2d.hpp"
+#include "geometry2d.hpp"
 #include <iostream>
 #include <sstream>
 #include <numbers>
-using namespace turtlelib;
-
+using turtlelib::Vector2D;
+using turtlelib::Transform2D;
+using turtlelib::Twist2D;
+using turtlelib::Point2D;
 
 TEST_CASE("Read the Twist2D in the proper format and remove the twist characters", "[Twist]") { // Derek, Dietz
     std::istringstream is ("<1.0 deg, 2.0, 3.0>");
