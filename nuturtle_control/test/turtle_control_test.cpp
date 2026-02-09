@@ -29,9 +29,6 @@
 #include "nuturtlebot_msgs/msg/sensor_data.hpp"
 #include "geometry_msgs/msg/twist.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
-#include "diff_drive.hpp"
-#include <numbers>
-#include <cmath>
 #include <chrono>
 
 // Intitialize params needed for testing
@@ -81,6 +78,8 @@ void joint_state_callback(const sensor_msgs::msg::JointState::SharedPtr msg)
 /// - Encoder conversion: publishes sensor_data encoder ticks and checks joint_states positions.
 TEST_CASE("cmd_vel Tests")
 {
+    got_msg = false;
+    got_joint_msg = false;
     auto node = std::make_shared<rclcpp::Node>("cmd_vel_test_node");
 
     // Create publishers

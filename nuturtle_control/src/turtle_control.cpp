@@ -32,24 +32,9 @@
 ///
 
 #include "diff_drive.hpp"
-#include <numbers>
-#include <cmath>
-#include <vector>
-#include <time.h>
 #include "rclcpp/rclcpp.hpp"
-#include "std_msgs/msg/string.hpp"
-#include "std_msgs/msg/u_int64.hpp"
-#include "std_srvs/srv/empty.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
-#include "tf2/exceptions.hpp"
-#include "tf2_ros/transform_listener.h"
-#include "tf2_ros/buffer.h"
-#include "tf2/LinearMath/Quaternion.hpp"
-#include "tf2_ros/transform_broadcaster.h"
-#include "geometry_msgs/msg/transform_stamped.hpp"
 #include "geometry_msgs/msg/twist.hpp"
-#include <tf2/LinearMath/Quaternion.h>
-#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include "nuturtlebot_msgs/msg/sensor_data.hpp"
 #include "nuturtlebot_msgs/msg/wheel_commands.hpp"
 using namespace turtlelib;
@@ -147,7 +132,7 @@ public:
 
       double phi_l = static_cast<double>(left_ticks) / ticks_per_rad_; // In radians
       double phi_r = static_cast<double>(right_ticks) / ticks_per_rad_;
-      RCLCPP_INFO(this->get_logger(), "left_ticks: %.6f, right_ticks: %.6f", left_ticks, right_ticks);
+
       WheelCoord phi = {phi_r, phi_l};
 
       // CITATION [7]
@@ -162,7 +147,6 @@ public:
 
       // CITATION [7]
       double dt = (current_time - prevTime_).seconds();
-      RCLCPP_INFO(this->get_logger(), "dt: %.6f", dt);
       if(dt == 0.0){return;}
       // END CITATION
 
@@ -195,9 +179,6 @@ public:
       // Effort(assuming zero)
       joint_state_msg.effort.push_back(0.0);
       joint_state_msg.effort.push_back(0.0);
-
-      RCLCPP_INFO(this->get_logger(), "Publishing - Pos[R]: %.6f, Vel[R]: %.6f", 
-            joint_state_msg.position[0], joint_state_msg.velocity[0]);
 
       this->joint_state_pub_->publish(joint_state_msg);
     };

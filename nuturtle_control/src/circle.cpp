@@ -23,21 +23,10 @@
 ///   - stop (std_srvs::srv::Empty): Stops the robot by setting velocity to 0.
 ///
 
-#include "diff_drive.hpp"
-#include <numbers>
-#include <cmath>
-#include <string>
 #include "rclcpp/rclcpp.hpp"
 #include "geometry_msgs/msg/twist.hpp"
-#include "sensor_msgs/msg/joint_state.hpp"
-#include "nav_msgs/msg/odometry.hpp"
-#include "tf2_ros/transform_broadcaster.h"
-#include "tf2/LinearMath/Quaternion.h"
 #include "std_srvs/srv/empty.hpp"
 #include "nuturtle_control_interfaces/srv/control.hpp"
-#include "geometry_msgs/msg/pose.hpp"
-#include "geometry_msgs/msg/twist.hpp"
-#include "geometry_msgs/msg/transform_stamped.hpp"
 
 class circle : public rclcpp::Node
 {
@@ -144,7 +133,7 @@ private:
   /// - radius_   = request->radius
   void control_callback(
     const std::shared_ptr<nuturtle_control_interfaces::srv::Control::Request> request,
-    const std::shared_ptr<nuturtle_control_interfaces::srv::Control::Response> response
+    const std::shared_ptr<nuturtle_control_interfaces::srv::Control::Response>
   )
   {
     velocity_ = request->velocity;
@@ -167,16 +156,16 @@ private:
   /// Sets:
   /// - velocity_ = 0.0
   void reverse_callback(
-    const std::shared_ptr<std_srvs::srv::Empty::Request> request,
-    const std::shared_ptr<std_srvs::srv::Empty::Response> response
+    const std::shared_ptr<std_srvs::srv::Empty::Request>,
+    const std::shared_ptr<std_srvs::srv::Empty::Response>
   )
   {
     velocity_ *= -1;
   }
 
   void stop_callback(
-    const std::shared_ptr<std_srvs::srv::Empty::Request> request,
-    const std::shared_ptr<std_srvs::srv::Empty::Response> response
+    const std::shared_ptr<std_srvs::srv::Empty::Request>,
+    const std::shared_ptr<std_srvs::srv::Empty::Response>
   )
   {
     velocity_ = 0.0;

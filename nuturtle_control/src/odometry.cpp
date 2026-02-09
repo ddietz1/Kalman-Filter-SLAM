@@ -37,18 +37,13 @@
 ///
 
 #include "diff_drive.hpp"
-#include <numbers>
-#include <cmath>
 #include <string>
 #include "rclcpp/rclcpp.hpp"
-#include "geometry_msgs/msg/twist.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
 #include "nav_msgs/msg/odometry.hpp"
 #include "tf2_ros/transform_broadcaster.h"
 #include "tf2/LinearMath/Quaternion.h"
 #include "nuturtle_control_interfaces/srv/config.hpp"
-#include "geometry_msgs/msg/pose.hpp"
-#include "geometry_msgs/msg/twist.hpp"
 #include "geometry_msgs/msg/transform_stamped.hpp"
 
 class odometry : public rclcpp::Node
@@ -147,7 +142,7 @@ private:
   /// Forces the DiffDrive internal configuration to the requested pose.
   void initial_pose_callback(
     const std::shared_ptr<nuturtle_control_interfaces::srv::Config::Request> request,
-    const std::shared_ptr<nuturtle_control_interfaces::srv::Config::Response> response
+    const std::shared_ptr<nuturtle_control_interfaces::srv::Config::Response>
   )
   {
     RCLCPP_INFO(this->get_logger(), "Initial Pose provided");
@@ -169,9 +164,6 @@ private:
     
     // Update internal odometry state
     turtlelib::WheelCoord phi = {msg->position[0], msg->position[1]}; //Right, Left
-    
-    // Compute Twist
-    turtlelib::Twist2D tw = bot.compute_body_twist(phi);
 
     bot.update_config(phi);
     turtlelib::Transform2D new_config = bot.track_bot_config();

@@ -210,13 +210,13 @@ struct std::formatter<turtlelib::Twist2D, CharT>
     }
     auto format(const turtlelib::Twist2D & tw, auto & fmt_ctx) const {
         if (deg && unit) {
-            return std::format_to(fmt_ctx.out(), "<{:.5f} deg/s, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
+            return std::format_to(fmt_ctx.out(), "<{} deg/s, {}, {}>", tw.omega, tw.x, tw.y);
         }
         else if (deg == false && unit){
-            return std::format_to(fmt_ctx.out(), "<{:.5f} rad/s, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
+            return std::format_to(fmt_ctx.out(), "<{} rad/s, {}, {}>", tw.omega, tw.x, tw.y);
         }
         else {
-            return std::format_to(fmt_ctx.out(), "<{:.5f}, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
+            return std::format_to(fmt_ctx.out(), "<{}, {}, {}>", tw.omega, tw.x, tw.y);
         }
     }
 };
