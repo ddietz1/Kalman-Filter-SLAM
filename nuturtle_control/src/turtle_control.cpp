@@ -67,7 +67,7 @@ public:
     throw;
     // End Citation
 }
-
+    // motor_cmd_per_rad_sec = this->get_parameter("motor_cmd_per_rad_sec").as_double();
     bot_ = DiffDrive(wheel_rad_, track_width_);
         
     // Create publishers
@@ -85,8 +85,8 @@ public:
       Twist2D tw{omega, x, y};
       Wheel_vel vel = bot_.compute_wheel_velocity(tw);
       nuturtlebot_msgs::msg::WheelCommands cmd;
-      cmd.left_velocity = vel.left_vel;
-      cmd.right_velocity = vel.right_vel;
+      cmd.left_velocity = vel.left_vel / this->get_parameter("motor_cmd_per_rad_sec").as_double();
+      cmd.right_velocity = vel.right_vel / this->get_parameter("motor_cmd_per_rad_sec").as_double();
       this->wheel_pub_->publish(cmd);
     };
 
