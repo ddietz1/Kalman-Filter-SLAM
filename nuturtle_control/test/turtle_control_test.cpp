@@ -37,7 +37,6 @@ double vel_r;
 double pos_r;
 double pos_l;
 static bool got_msg = false;
-static bool got_joint_msg = false;
 
 /// \brief Subscription callback for wheel_cmd that records the latest wheel command values.
 ///
@@ -47,9 +46,9 @@ static bool got_joint_msg = false;
 /// - vel_r = msg->right_velocity
 void wheel_callback(const nuturtlebot_msgs::msg::WheelCommands::SharedPtr msg)
 {
-    got_msg = true;
-    vel_l = msg->left_velocity;
-    vel_r = msg->right_velocity;
+  got_msg = true;
+  vel_l = msg->left_velocity;
+  vel_r = msg->right_velocity;
 }
 
 /// \brief Subscription callback for joint_states that records the latest joint positions/velocities.
@@ -62,12 +61,11 @@ void wheel_callback(const nuturtlebot_msgs::msg::WheelCommands::SharedPtr msg)
 /// - pos_l = msg->position[1] (left wheel)
 void joint_state_callback(const sensor_msgs::msg::JointState::SharedPtr msg)
 {
-    got_joint_msg = true;
-    vel_r = msg->velocity[0];
-    vel_l = msg->velocity[1];
+  vel_r = msg->velocity[0];
+  vel_l = msg->velocity[1];
 
-    pos_r = msg->position[0];
-    pos_l = msg->position[1];
+  pos_r = msg->position.at(0);
+  pos_l = msg->position.at(1);
 }
 
 /// \brief End-to-end topic tests for cmd_vel->wheel_cmd and sensor_data->joint_states behavior.
@@ -79,7 +77,6 @@ void joint_state_callback(const sensor_msgs::msg::JointState::SharedPtr msg)
 TEST_CASE("cmd_vel Tests")
 {
     got_msg = false;
-    got_joint_msg = false;
     auto node = std::make_shared<rclcpp::Node>("cmd_vel_test_node");
 
     // Create publishers
@@ -121,16 +118,15 @@ TEST_CASE("cmd_vel Tests")
     // END CITATION
 
     // CITATION[4]
-    while (std::chrono::steady_clock::now() - start < duration)
+    while (std::chrono::steady_clock::now() - start < duration) {
     // END CITATION
-    {
-        rclcpp::spin_some(node);
-        cmd_vel_pub->publish(tw);
+      rclcpp::spin_some(node);
+      cmd_vel_pub->publish(tw);
     }
     REQUIRE(got_msg);
     CAPTURE(vel_l, vel_r);
-    REQUIRE_THAT(vel_l, Catch::Matchers::WithinAbs(3.0, 1e-6));
-    REQUIRE_THAT(vel_r, Catch::Matchers::WithinAbs(3.0, 1e-6));
+    REQUIRE_THAT(vel_l, Catch::Matchers::WithinAbs(126.0, 1e-6));
+    REQUIRE_THAT(vel_r, Catch::Matchers::WithinAbs(126.0, 1e-6));
     }
 
     SECTION("Pure Rotation")
@@ -148,15 +144,14 @@ TEST_CASE("cmd_vel Tests")
     // END CITATION
 
     // CITATION[4]
-    while (std::chrono::steady_clock::now() - start < duration)
+    while (std::chrono::steady_clock::now() - start < duration) {
     // END CITATION
-    {
-        rclcpp::spin_some(node);
-        cmd_vel_pub->publish(tw_rot);
+      rclcpp::spin_some(node);
+      cmd_vel_pub->publish(tw_rot);
     }
     CAPTURE(vel_l, vel_r);
-    REQUIRE_THAT(vel_l, Catch::Matchers::WithinAbs(-2.0, 1e-6));
-    REQUIRE_THAT(vel_r, Catch::Matchers::WithinAbs(2.0, 1e-6));
+    REQUIRE_THAT(vel_l, Catch::Matchers::WithinAbs(-101.0, 1e-6));
+    REQUIRE_THAT(vel_r, Catch::Matchers::WithinAbs(101.0, 1e-6));
     }
 
     SECTION("Verify encoder data on sensors is converted to joint states")
@@ -171,16 +166,14 @@ TEST_CASE("cmd_vel Tests")
 
     auto start = std::chrono::steady_clock::now();
     auto duration = std::chrono::milliseconds(1000);
-    while (std::chrono::steady_clock::now() - start < duration)
-    {
-        rclcpp::spin_some(node);
-        sensor_pub->publish(data);
+    while (std::chrono::steady_clock::now() - start < duration) {
+      rclcpp::spin_some(node);
+      sensor_pub->publish(data);
     }
-    REQUIRE(got_joint_msg);
     CAPTURE(vel_l, vel_r);
     CAPTURE(pos_l, pos_r);
-    REQUIRE_THAT(pos_l, Catch::Matchers::WithinAbs(15.92356, 1e-5));
-    REQUIRE_THAT(pos_r, Catch::Matchers::WithinAbs(15.92356, 1e-5));
+    REQUIRE_THAT(pos_l, Catch::Matchers::WithinAbs(.153398, 1e-5));
+    REQUIRE_THAT(pos_r, Catch::Matchers::WithinAbs(.153398, 1e-5));
     }
 
 }

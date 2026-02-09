@@ -214,7 +214,7 @@ private:
 
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
-  
+
   uint64_t timestep_;
   // Diff Drive object
   DiffDrive bot{0.0, 0.0};
@@ -403,7 +403,7 @@ private:
   {
     // Citation [2]
     if (obstacle_x.size() != obstacle_y.size()) {
-    throw std::runtime_error("obstacles x and y lists must be the same size");
+      throw std::runtime_error("obstacles x and y lists must be the same size");
     }
     visualization_msgs::msg::MarkerArray obs_arr;
     for (size_t i = 0; i < obstacle_x.size(); ++i) {
@@ -455,7 +455,7 @@ private:
 
     vel_.right_vel = right_vel_mcu * motor_cmd_per_rad_sec;  // Now rad/sec for velocity
     vel_.left_vel = left_vel_mcu * motor_cmd_per_rad_sec;
-  };
+  }
 
 };
 /// \brief main functions for spinning the node

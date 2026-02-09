@@ -73,24 +73,21 @@ geometry_msgs::msg::TransformStamped t;
 auto start = std::chrono::steady_clock::now();
 auto duration = std::chrono::milliseconds(2000);
 
-while (std::chrono::steady_clock::now() - start < duration)
-{
+while (std::chrono::steady_clock::now() - start < duration) {
     rclcpp::spin_some(node);
     joint.header.stamp = node->get_clock()->now();
     joint_pub->publish(joint);
-    try
-    {
-        t = tf_buffer->lookupTransform(
+    try {
+      t = tf_buffer->lookupTransform(
             frame_id,
             child_frame,
             tf2::TimePointZero
-        );
-        transform_recieved = true;
-        break;
+      );
+      transform_recieved = true;
+      break;
 
-    }
-    catch (const std::exception &e) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    } catch (const std::exception & e) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 }
 

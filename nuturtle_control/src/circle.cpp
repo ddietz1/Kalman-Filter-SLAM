@@ -45,50 +45,51 @@ public:
   : Node("circle"), timer_count_(0)
   {
   // Specifiy Parameters
-  this->declare_parameter<int>("frequency", 100.0); // Hz
-  
+    this->declare_parameter<int>("frequency", 100.0); // Hz
+
   // Get Parameters
-  frequency = this->get_parameter("frequency").as_int();
+    frequency = this->get_parameter("frequency").as_int();
 
   // Create publishers
-  vel_pub = this->create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
+    vel_pub = this->create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
 
   // Create Timers
   // CITATION [5]
-  auto period = std::chrono::milliseconds(1000 / frequency);
+    auto period = std::chrono::milliseconds(1000 / frequency);
   // END CITATION
-  timer = create_wall_timer(
+    timer = create_wall_timer(
     period,
     std::bind(&circle::timer_callback, this)
-  );
+    );
   // Create Services
-  control_srv = this->create_service<nuturtle_control_interfaces::srv::Control>(
+    control_srv = this->create_service<nuturtle_control_interfaces::srv::Control>(
     "control",
     std::bind(
         &circle::control_callback, this,
         std::placeholders::_1,
         std::placeholders::_2
     )
-  );
+    );
 
-  reverse_srv = this->create_service<std_srvs::srv::Empty>(
+    reverse_srv = this->create_service<std_srvs::srv::Empty>(
     "reverse",
     std::bind(
         &circle::reverse_callback, this,
         std::placeholders::_1,
         std::placeholders::_2
     )
-  );
-  
-  stop_srv = this->create_service<std_srvs::srv::Empty>(
+    );
+
+    stop_srv = this->create_service<std_srvs::srv::Empty>(
     "stop",
     std::bind(
         &circle::stop_callback, this,
         std::placeholders::_1,
         std::placeholders::_2
     )
-  );
+    );
   }
+
 private:
   rclcpp::TimerBase::SharedPtr timer;
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr vel_pub;
