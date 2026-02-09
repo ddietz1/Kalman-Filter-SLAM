@@ -185,8 +185,7 @@ public:
             std::bind(
                 &nusimulator::reset_service_callback, this,
                 std::placeholders::_1,
-                std::placeholders::_2,
-                std::placeholders::_3
+                std::placeholders::_2
             )
             // End Citation
     );
@@ -306,14 +305,10 @@ private:
   ///
   /// Resets timestep_ to 0 and logs an informational message.
   void reset_service_callback(
-    const std::shared_ptr<rmw_request_id_t> request_header,
-    const std::shared_ptr<std_srvs::srv::Empty::Request> request,
-    const std::shared_ptr<std_srvs::srv::Empty::Response> response
+    const std::shared_ptr<std_srvs::srv::Empty::Request>,
+    std::shared_ptr<std_srvs::srv::Empty::Response>
   )
   {
-    (void) request_header;
-    (void) request;
-    (void) response;
     timestep_ = 0;
     RCLCPP_INFO(this->get_logger(), "Timestep reset to 0");
   }
@@ -389,7 +384,7 @@ private:
       marker.color.r = 1.0f;
       marker.color.g = 0.0f;
       marker.color.b = 0.0f;
-      marker.color.a = 1.0;         // Don't forget to set the alpha!
+      marker.color.a = 1.0;
       marker_arr.markers.push_back(marker);
     }
     marker_pub_->publish(marker_arr);
