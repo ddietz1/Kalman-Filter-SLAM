@@ -201,6 +201,21 @@ public:
   }
 
 private:
+  // Pointers
+  rclcpp::TimerBase::SharedPtr rate_timer_;
+  rclcpp::TimerBase::SharedPtr broadcast_timer_;
+  rclcpp::Service<std_srvs::srv::Empty>::SharedPtr reset_srv_;
+  rclcpp::Publisher<std_msgs::msg::UInt64>::SharedPtr publisher_;
+  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
+  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr obs_pub_;
+  rclcpp::Publisher<nuturtlebot_msgs::msg::SensorData>::SharedPtr red_sensor_data_pub;
+  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
+  rclcpp::Subscription<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr red_wheel_cmd;
+
+  std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
+  std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
+  
+  uint64_t timestep_;
   // Diff Drive object
   DiffDrive bot{0.0, 0.0};
 
@@ -240,12 +255,6 @@ private:
   WheelCoord pos_{0.0, 0.0}; // Initially at zero
   WheelCoord total_pos_{0.0, 0.0};
   Transform2D config_{{0.0, 0.0}, 0.0};
-
-  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
-  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr obs_pub_;
-  rclcpp::Publisher<nuturtlebot_msgs::msg::SensorData>::SharedPtr red_sensor_data_pub;
-  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
-  rclcpp::Subscription<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr red_wheel_cmd;
 
   /// \brief Called at the simulation rate to advance the simulation state and publish outputs.
   ///
@@ -448,15 +457,6 @@ private:
     vel_.left_vel = left_vel_mcu * motor_cmd_per_rad_sec;
   };
 
-  rclcpp::TimerBase::SharedPtr rate_timer_;
-  rclcpp::TimerBase::SharedPtr broadcast_timer_;
-
-    // tf stuff
-  std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
-  std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
-  rclcpp::Publisher<std_msgs::msg::UInt64>::SharedPtr publisher_;
-  rclcpp::Service<std_srvs::srv::Empty>::SharedPtr reset_srv_;
-  uint64_t timestep_;
 };
 /// \brief main functions for spinning the node
 ///
