@@ -1,10 +1,18 @@
 <launch>
   <arg name="config_file" default="$(find-pkg-share nusim)/config/basic_world.yaml"/>
-  <include file="$(find-pkg-share nuturtle_description)/launch/load_all.launch.xml">
+  <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml">
     <arg name="use_rviz" value="false"/>
+    <arg name="color" value="red"/>
+    <arg name="use_jsp" value="false"/>
   </include>
   <node pkg="nusim" exec="nusim" output="screen">
     <param from="$(var config_file)"/>
+    <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
+    <param name="rate" value="100.0"/>
+    <param name="x0" value="0.0"/>
+    <param name="y0" value="0.0"/>
+    <param name="theta0" value="0.0"/>
+    <remap from="joint_states" to="red/joint_states"/>
   </node>
   <node pkg="rviz2" exec="rviz2" output="screen" args="-d $(find-pkg-share nusim)/config/nusim.rviz"/>
 </launch>

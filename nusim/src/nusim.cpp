@@ -35,7 +35,6 @@
 #include "std_msgs/msg/u_int64.hpp"
 #include "std_srvs/srv/empty.hpp"
 #include "tf2/exceptions.hpp"
-#include "tf2_ros/transform_listener.h"
 #include "tf2_ros/buffer.h"
 #include "tf2/LinearMath/Quaternion.hpp"
 #include "tf2_ros/transform_broadcaster.h"
@@ -43,6 +42,7 @@
 #include "visualization_msgs/msg/marker_array.hpp"
 #include "visualization_msgs/msg/marker.hpp"
 #include <tf2/LinearMath/Quaternion.h>
+#include "sensor_msgs/msg/joint_state.hpp"
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include "nuturtlebot_msgs/msg/wheel_commands.hpp"
 #include "nuturtlebot_msgs/msg/sensor_data.hpp"
@@ -104,9 +104,6 @@ public:
     // Create buffer
     tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
 
-        // Create listener
-    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
-
         // Create broadcaster
     tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 
@@ -128,6 +125,8 @@ public:
       qos
     );
 
+    joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
+
     // Create Subscribers
     red_wheel_cmd = this->create_subscription<nuturtlebot_msgs::msg::WheelCommands>(
       "red/wheel_cmd",
@@ -145,7 +144,7 @@ public:
             std::bind(&nusimulator::timer_callback, this));
 
     broadcast_timer_ = this->create_wall_timer(
-            100ms,
+            std::chrono::duration_cast<std::chrono::milliseconds>(period),
             // Citation [2]
             std::bind(&nusimulator::tf_broadcast, this)
             // End Citation
@@ -211,12 +210,13 @@ private:
   std::vector<double> obstacle_y;
   Wheel_vel vel_{0.0, 0.0}; // Initially at rest
   WheelCoord pos_{0.0, 0.0}; // Initially at zero
+  WheelCoord total_pos_{0.0, 0.0};
   Transform2D config_{{0.0, 0.0}, 0.0};
 
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr obs_pub_;
   rclcpp::Publisher<nuturtlebot_msgs::msg::SensorData>::SharedPtr red_sensor_data_pub;
-  
+  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
   rclcpp::Subscription<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr red_wheel_cmd;
 
   /// \brief Called every timer tick, right now just publishes a simple message
@@ -229,23 +229,38 @@ private:
     /// \todo Update wheel positions with vel_
     pos_.right = vel_.right_vel * (1.0 / Hz_);
     pos_.left = vel_.left_vel * (1.0 / Hz_);
+    total_pos_.right += pos_.right;
+    total_pos_.left += pos_.left;
 
     /// \todo Publish them on red/sensor_data as a SensorData msg
     // Convert to SensorData
     nuturtlebot_msgs::msg::SensorData data;
     data.stamp = this->get_clock()->now();
-    data.left_encoder = pos_.left * encoder_ticks_per_rad;
-    data.right_encoder = pos_.right * encoder_ticks_per_rad;
+    data.left_encoder = total_pos_.left * encoder_ticks_per_rad;
+    data.right_encoder = total_pos_.right * encoder_ticks_per_rad;
 
     red_sensor_data_pub->publish(data);
     /// \todo Use forward kinematics from DiffDrive update the position of the red robot and publish the appropriate frame
-    bot.update_config(pos_);
+    bot.update_config(total_pos_);
 
     // Grab new bot config and update member variables for tf broadcast
     config_ = bot.track_bot_config();
     x0_ = config_.translation().x;
     y0_ = config_.translation().y;
     theta0_ = config_.rotation();
+
+    //Publish joint states
+    auto joint = sensor_msgs::msg::JointState();
+    joint.header.stamp = this->get_clock()->now();
+    // Names
+    joint.name.push_back("wheel_right_joint");
+    joint.name.push_back("wheel_left_joint");
+
+    joint.position = {total_pos_.right, total_pos_.left};
+    joint.velocity = {vel_.right_vel, vel_.left_vel};
+
+    this->joint_state_pub_->publish(joint);
+
   }
   /// \brief Service callback to reset the simulator to its initial state
   /// \param request_header
@@ -383,30 +398,11 @@ private:
   {
     // Sets the wheel velocities of the robot
     // Clamp values to [-265, 265]
-    int right_vel_mcu;
-    int left_vel_mcu;
-    if (msg->right_velocity > 265)
-    {
-      right_vel_mcu = 265;
-    }
-    else if (msg->right_velocity < -265)
-    {
-      right_vel_mcu = -265;
-    }
-    if (msg->left_velocity > 265)
-    {
-      left_vel_mcu = 265;
-    }
-    else if (msg->left_velocity < -265)
-    {
-      left_vel_mcu = -265;
-    }
-    else {
-      right_vel_mcu = msg->right_velocity;
-      left_vel_mcu = msg->left_velocity;
-    }
-    vel_.right_vel = right_vel_mcu / motor_cmd_per_rad_sec;  // Now rad/sec for velocity
-    vel_.left_vel = left_vel_mcu / motor_cmd_per_rad_sec;
+    int right_vel_mcu = std::clamp(msg->right_velocity, -265, 265);
+    int left_vel_mcu = std::clamp(msg->left_velocity, -265, 265);
+
+    vel_.right_vel = right_vel_mcu * motor_cmd_per_rad_sec;  // Now rad/sec for velocity
+    vel_.left_vel = left_vel_mcu * motor_cmd_per_rad_sec;
   };
 
   rclcpp::TimerBase::SharedPtr rate_timer_;
@@ -414,7 +410,6 @@ private:
 
     // tf stuff
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
-  std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
   std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
   rclcpp::Publisher<std_msgs::msg::UInt64>::SharedPtr publisher_;
   rclcpp::Service<std_srvs::srv::Empty>::SharedPtr reset_srv_;

@@ -20,6 +20,7 @@
 #include <numbers>
 #include <cmath>
 #include <vector>
+#include <time.h>
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/string.hpp"
 #include "std_msgs/msg/u_int64.hpp"
@@ -92,47 +93,67 @@ public:
     auto sensor_callback =
     [this](nuturtlebot_msgs::msg::SensorData::SharedPtr msg) -> void {
       // publishes joint states to provide the angle and velocity
-      // Get old wheel positions
-      WheelCoord old_phi = bot_.track_wheel_pos();
+      rclcpp::Time current_time = msg->stamp;
 
       // Get new wheel rotation angles
       int left_ticks = msg->left_encoder;
       int right_ticks = msg->right_encoder;
-      double phi_l = left_ticks / ticks_per_rad_; // In radians
-      double phi_r = right_ticks / ticks_per_rad_;
+
+      RCLCPP_INFO(this->get_logger(), "Ticks - L: %d, R: %d", left_ticks, right_ticks);
+
+      double phi_l = static_cast<double>(left_ticks) / ticks_per_rad_; // In radians
+      double phi_r = static_cast<double>(right_ticks) / ticks_per_rad_;
+      RCLCPP_INFO(this->get_logger(), "Phi - L: %.6f, R: %.6f", phi_l, phi_r);
       WheelCoord phi = {phi_r, phi_l};
 
-      // Velocity in rad/sec
-      double vel_r = phi_r - old_phi.right;
-      double vel_l = phi_l - old_phi.left;
+      // CITATION [7]
+      if(firstrun_)
+      {
+        prevTime_ = current_time;
+        bot_.update_config(phi);
+        firstrun_ = false;
+        return;
+      }
+      // END CITATION
 
-      // Calculate angle
-      // Convert to arc length based on wheel radius
-      double arc_right = vel_r * wheel_rad_;
-      double arc_left = vel_l * wheel_rad_;
+      // CITATION [7]
+      double dt = (current_time - prevTime_).seconds();
+      RCLCPP_INFO(this->get_logger(), "dt: %.6f", dt);
+      if(dt == 0.0){return;}
+      // END CITATION
+
+      WheelCoord old_phi = bot_.track_wheel_pos();
+      RCLCPP_INFO(this->get_logger(), "Old Phi - L: %.6f, R: %.6f", old_phi.left, old_phi.right);
+
+      // Velocity in rad/sec
+      double vel_r = (phi_r - old_phi.right) / dt;
+      double vel_l = (phi_l - old_phi.left) / dt;
+
+      RCLCPP_INFO(this->get_logger(), "Vel - L: %.6f, R: %.6f", vel_l, vel_r);
+      bot_.update_config(phi);
+      prevTime_ = current_time;
 
       // Update config
-      sensor_msgs::msg::JointState joint;
       // Need a name(?), position(?), velocity(check) and effort(?)
       auto joint_state_msg = sensor_msgs::msg::JointState();
       joint_state_msg.header.stamp = this->get_clock()->now();
-      joint_state_msg.header.frame_id = "base_footprint";
 
       // Names
-      joint_state_msg.name.push_back("wheel_right");
-      joint_state_msg.name.push_back("wheel_left");
+      joint_state_msg.name.push_back("wheel_right_joint");
+      joint_state_msg.name.push_back("wheel_left_joint");
 
       // Positions
-      joint_state_msg.position.push_back(phi.right);
-      joint_state_msg.position.push_back(phi.left);
+      joint_state_msg.position = {phi_r, phi_l};
 
       // Velocities
-      joint_state_msg.velocity.push_back(vel_r);
-      joint_state_msg.velocity.push_back(vel_l);
+      joint_state_msg.velocity = {vel_r, vel_l};
 
       // Effort(assuming zero)
       joint_state_msg.effort.push_back(0.0);
       joint_state_msg.effort.push_back(0.0);
+
+      RCLCPP_INFO(this->get_logger(), "Publishing - Pos[R]: %.6f, Vel[R]: %.6f", 
+            joint_state_msg.position[0], joint_state_msg.velocity[0]);
 
       this->joint_state_pub_->publish(joint_state_msg);
     };
@@ -148,6 +169,8 @@ private:
   double wheel_rad_{0.0};
   double track_width_{0.0};
   double ticks_per_rad_{0.0};
+  bool firstrun_ = true;
+  rclcpp::Time prevTime_;
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr twist_sub_;
   rclcpp::Subscription<nuturtlebot_msgs::msg::SensorData>::SharedPtr sensor_sub_;
   rclcpp::Publisher<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr wheel_pub_;

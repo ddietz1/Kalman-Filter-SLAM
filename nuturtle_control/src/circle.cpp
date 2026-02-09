@@ -95,7 +95,6 @@ private:
   // Initialize params that will be set with services
   double velocity_ = 0.0;
   double radius_ = 0.0;
-  int direction_ = 1;
   int frequency;
   int timer_count_;
 
@@ -103,9 +102,9 @@ private:
   {
     // Initialize empty Twist msg
     geometry_msgs::msg::Twist vel;
-    vel.angular.z = velocity_ * direction_;
+    vel.angular.z = velocity_;
     // Vb = omega * radius
-    vel.linear.x = (velocity_ * radius_) * direction_;
+    vel.linear.x = (velocity_ * radius_);
     vel.linear.y = 0.0;
 
     this->vel_pub->publish(vel);
@@ -125,7 +124,7 @@ private:
     const std::shared_ptr<std_srvs::srv::Empty::Response> response
   )
   {
-    direction_ *= -1;
+    velocity_ *= -1;
   }
 
   void stop_callback(
