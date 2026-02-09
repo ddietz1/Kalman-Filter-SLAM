@@ -1,12 +1,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include "../include/se2d.hpp"
-#include "../include/geometry2d.hpp"
+#include "se2d.hpp"
+#include "geometry2d.hpp"
 #include <iostream>
 #include <sstream>
 #include <numbers>
-using namespace turtlelib;
-
+using turtlelib::Vector2D;
+using turtlelib::Transform2D;
+using turtlelib::Twist2D;
+using turtlelib::Point2D;
 
 TEST_CASE("Read the Twist2D in the proper format and remove the twist characters", "[Twist]") { // Derek, Dietz
     std::istringstream is ("<1.0 deg, 2.0, 3.0>");
@@ -172,4 +174,40 @@ TEST_CASE("Transform2D Applied to Twist2D", "[Transform2D]") // Rob, Zhu
         REQUIRE_THAT(result.x, Catch::Matchers::WithinAbs(0.0, 1e-6));
         REQUIRE_THAT(result.y, Catch::Matchers::WithinAbs(1.0, 1e-6));
     }
+}
+
+TEST_CASE("Pure translation", "Integrate_Twist") {
+    Twist2D tw{0.0, 0.5, 1.0};
+    Transform2D Tb;
+    Transform2D T = Tb.integrate_twist(tw);
+    Vector2D v = T.translation();
+    double rot = T.rotation();
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinAbs(0.5, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinAbs(1.0, 1e-6));
+    REQUIRE_THAT(rot, Catch::Matchers::WithinAbs(0.0, 1e-6));
+}
+
+TEST_CASE("Pure rotation", "Integrate_Twist") {
+    Twist2D tw{std::numbers::pi, 0.0, 0.0};
+    Transform2D Tb;
+    Transform2D T = Tb.integrate_twist(tw);
+    Vector2D v = T.translation();
+    double rot = T.rotation();
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinAbs(0.0, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinAbs(0.0, 1e-6));
+    REQUIRE_THAT(rot, Catch::Matchers::WithinAbs(std::numbers::pi, 1e-6));
+}
+
+TEST_CASE("rotation and translation", "Integrate_Twist") {
+    Twist2D tw{std::numbers::pi, 0.5, 1.0};
+    Transform2D Tb;
+    Transform2D T = Tb.integrate_twist(tw);
+    Vector2D v = T.translation();
+    double rot = T.rotation();
+
+    REQUIRE_THAT(v.x, Catch::Matchers::WithinAbs(-2 / std::numbers::pi, 1e-6));
+    REQUIRE_THAT(v.y, Catch::Matchers::WithinAbs(1 / std::numbers::pi, 1e-6));
+    REQUIRE_THAT(rot, Catch::Matchers::WithinAbs(std::numbers::pi, 1e-6));
 }

@@ -12,6 +12,68 @@ Vector2D operator-(const Point2D & head, const Point2D & tail)
     };
 }
 
+Vector2D operator-(const Vector2D & v1, const Vector2D & v2)
+{
+    return Vector2D{
+        v1.x - v2.x,
+        v1.y - v2.y
+    };
+}
+
+Vector2D operator+(const Vector2D & v1, const Vector2D & v2)
+{
+    return Vector2D{
+        v1.x + v2.x,
+        v1.y + v2.y
+    };
+}
+
+Vector2D operator*(const Vector2D & v, const double scalar)
+{
+    return Vector2D{
+        v.x * scalar,
+        v.y * scalar
+    };
+}
+
+Vector2D & Vector2D::operator+=(const Vector2D & rhs)
+{
+    x = x + rhs.x;
+    y = y + rhs.y;
+    return *this;
+}
+
+Vector2D & Vector2D::operator-=(const Vector2D & rhs)
+{
+    x = x - rhs.x;
+    y = y - rhs.y;
+    return *this;
+}
+
+Vector2D & Vector2D::operator*=(const double s)
+{
+    x *= s;
+    y *= s;
+    return *this;
+}
+
+double dot(const Vector2D & v1, const Vector2D & v2)
+{
+    return double{v1.x * v2.x + v1.y * v2.y};
+}
+
+double magnitude(const Vector2D & v)
+{
+    return double{std::sqrt(v.x * v.x + v.y * v.y)};
+}
+
+double angle(const Vector2D & v1, const Vector2D & v2)
+{
+    double mag_v1 = magnitude(v1);
+    double mag_v2 = magnitude(v2);
+    double product = dot(v1, v2);
+    return double{std::acos(product / (mag_v1 * mag_v2))};
+}
 Vector2D normalize(Vector2D in)
 {
     // Get magnitude of the vector

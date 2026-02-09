@@ -6,10 +6,16 @@
 #include <iostream>
 #include <fstream>
 #include <format>
+#include <print>
 
 int main()
 {
-    using namespace turtlelib;
+    using turtlelib::normalize;
+    using turtlelib::Transform2D;
+    using turtlelib::Twist2D;
+    using turtlelib::Point2D;
+    using turtlelib::Vector2D;
+    using turtlelib::Svg;
     Transform2D Ta({0.0, 0.0}, 0.0);
     Transform2D Tab;
     Transform2D Tbc;
@@ -38,32 +44,32 @@ int main()
 
     Transform2D Tc = Ta * Tac;
 
-    std::cout << std::format("Tab is {:R}", Tab);
-    std::cout << std::format("Tba is {:R}", Tba);
-    std::cout << std::format("Tbc is {:D}", Tbc);
-    std::cout << std::format("Tcb is {:D}", Tcb);
-    std::cout << std::format("Tac is {:R}", Tac);
-    std::cout << std::format("Tca is {:D}", Tca);
+    std::println("Tab is {:R}", Tab);
+    std::println("Tba is {:R}", Tba);
+    std::println("Tbc is {:D}", Tbc);
+    std::println("Tcb is {:D}", Tcb);
+    std::println("Tac is {:R}", Tac);
+    std::println("Tca is {:D}", Tca);
 
     Twist2D tw{1.0, 2.0, 3.0};
 
-    std::cout << std::format("Twist is {}", tw);
+    std::println("Twist is {}", tw);
 
     Point2D p{};
 
-    std::cerr << "Enter a point in the following format: x, y OR [x, y]" << '\n';
+    std::println(std::cerr, "Enter a point in the following format: x, y OR [x, y]");
     std::cin >> p;
 
     Point2D Pa = Ta(p);
     Point2D Pb = Tb(p);
     Point2D Pc = Tc(p);
 
-    std::cout << std::format("Point A is {}", Pa);
-    std::cout << std::format("Point B is {}", Pb);
-    std::cout << std::format("Point C is {}", Pc);
+    std::println("Point A is {}", Pa);
+    std::println("Point B is {}", Pb);
+    std::println("Point C is {}", Pc);
 
     Vector2D v;
-    std::cerr << "Enter a vector in the following format: x, y OR [x, y]" << '\n';
+    std::println(std::cerr, "Enter a vector in the following format: x, y OR [x, y]");
     std::cin >> v;
     Vector2D Vb = Tb(v);
     Vector2D Vb_norm = normalize(Vb);
@@ -72,8 +78,8 @@ int main()
     Vector2D Va = Ta(Vb);
     Vector2D Vc = Tc(Vb);
 
-    std::cout << std::format("Vector B expressed in frame a is {}", Va);
-    std::cout << std::format("Vector B expressed in frame c is {}", Vc);
+    std::println("Vector B expressed in frame a is {}", Va);
+    std::println("Vector B expressed in frame c is {}", Vc);
 
     // draw in svg file
     Svg svg;

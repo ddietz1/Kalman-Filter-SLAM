@@ -1,0 +1,11 @@
+<launch>
+    <node pkg="nuturtle_control" exec="circle" output="screen"/>
+
+    <!-- CITATION [6] -->
+    <timer period="3.0">
+        <executable
+        cmd="bash -lc 'timeout 6 ros2 topic hz /cmd_vel --window 50'"
+        output="screen"/>
+    </timer>
+    <!-- END CITATION -->
+</launch>

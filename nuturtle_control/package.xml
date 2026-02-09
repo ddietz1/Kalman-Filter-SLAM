@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>nuturtle_control</name>
+  <version>0.2.6</version>
+  <description>Control of the turtlebot3</description>
+  <maintainer email="Derekdietz25@gmail.com">Derek</maintainer>
+  <license>Apache 2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>turtlelib</depend>
+
+  <build_depend>nuturtlebot_msgs</build_depend>
+
+  <build_export_depend>nuturtlebot_msgs</build_export_depend>
+
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>rclcpp</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>tf2</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nuturtlebot_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <depend>nuturtle_control_interfaces</depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+  <test_depend>catch_ros2</test_depend>
+  <test_depend>catch2</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

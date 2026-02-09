@@ -93,6 +93,10 @@ namespace turtlelib
         /// \return the angular displacement, in radians
         double rotation() const;
 
+        /// \brief Integrate a twist for one time unit
+        /// \param tw Twist2D object
+        Transform2D integrate_twist(const Twist2D & tw);
+
         /// \brief see std::formatter for the Transform2D
         // template<class CharT>
         // friend struct std::formatter<Transform2D, CharT>;
@@ -134,7 +138,7 @@ namespace turtlelib
 template<class CharT>
 struct std::formatter<turtlelib::Transform2D, CharT>
 {
-    std::formatter<float, CharT> float_formattter;
+    std::formatter<double, CharT> double_formatter;
     bool unit = false;
     bool rad = true;
     // template<typename FormatContext>
@@ -162,13 +166,13 @@ struct std::formatter<turtlelib::Transform2D, CharT>
         turtlelib::Vector2D v = T.translation();
         double theta = T.rotation();
         if(unit && rad==false){
-            return std::format_to(ctx.out(), "{{<{:.5f}> degrees, <{:.5f}>, <{:.5f}>}}", theta, v.x, v.y);
+            return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
         }
         else if(unit && rad){
-            return std::format_to(ctx.out(), "{{<{:.5f}> radians, <{:.5f}>, <{:.5f}>}}", theta, v.x, v.y);
+            return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
         }
         else{
-            return std::format_to(ctx.out(), "{{<{:.5f}>, <{:.5f}>, <{:.5f}>}}", theta, v.x, v.y);
+            return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
         }
     }
 };
@@ -184,7 +188,7 @@ struct std::formatter<turtlelib::Transform2D, CharT>
 template<class CharT>
 struct std::formatter<turtlelib::Twist2D, CharT>
 {
-    std::formatter<float, CharT> float_formatter;
+    std::formatter<double, CharT> double_formatter;
     bool deg = false;
     bool unit = false;
     constexpr auto parse(auto & ctx) {
@@ -206,13 +210,13 @@ struct std::formatter<turtlelib::Twist2D, CharT>
     }
     auto format(const turtlelib::Twist2D & tw, auto & fmt_ctx) const {
         if (deg && unit) {
-            return std::format_to(fmt_ctx.out(), "<{:.5f} deg/s, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
+            return std::format_to(fmt_ctx.out(), "<{} deg/s, {}, {}>", tw.omega, tw.x, tw.y);
         }
         else if (deg == false && unit){
-            return std::format_to(fmt_ctx.out(), "<{:.5f} rad/s, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
+            return std::format_to(fmt_ctx.out(), "<{} rad/s, {}, {}>", tw.omega, tw.x, tw.y);
         }
         else {
-            return std::format_to(fmt_ctx.out(), "<{:.5f}, {:.5f}, {:.5f}>", tw.omega, tw.x, tw.y);
+            return std::format_to(fmt_ctx.out(), "<{}, {}, {}>", tw.omega, tw.x, tw.y);
         }
     }
 };

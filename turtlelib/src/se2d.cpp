@@ -67,15 +67,6 @@ namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
     return is;
 }}
 
-// Function to create a 3x3 transformation matrix
-std::array<std::array<double, 3>, 3> Mat3(double theta_, turtlelib::Vector2D trans_) 
-{
-    return  {{
-        {{std::cos(theta_), -std::sin(theta_), trans_.x}},
-        {{std::sin(theta_), std::cos(theta_), trans_.y}},
-        {{0.0, 0.0, 1.0}}
-    }};
-}
 // ID Transform
 turtlelib::Transform2D::Transform2D() : theta_(0.0), trans_{0.0, 0.0} {};
 
@@ -127,33 +118,56 @@ turtlelib::Vector2D turtlelib::Transform2D::operator()(Vector2D v) const
 turtlelib::Twist2D turtlelib::Transform2D::operator()(Twist2D v) const
 {
     // construct the adjoint, 3x3 for SE2
-    const double cos = std::cos(theta_);
-    const double sin = std::sin(theta_);
-    double AdT21 = trans_.y;
-    double AdT22 = cos;
-    double AdT23 = -sin;
-    double AdT31 = -trans_.x;
-    double AdT32 = sin;
-    double AdT33 = cos;
+    const auto cos = std::cos(theta_);
+    const auto sin = std::sin(theta_);
+    const auto AdT21 = trans_.y;
+    const auto AdT22 = cos;
+    const auto AdT23 = -sin;
+    const auto AdT31 = -trans_.x;
+    const auto AdT32 = sin;
+    const auto AdT33 = cos;
     // Top row is 1, 0, 0
     Twist2D new_v;
     new_v.omega = v.omega;
     new_v.x = v.omega * AdT21 + v.x * AdT22 + v.y * AdT23;
     new_v.y = v.omega * AdT31 + v.x * AdT32 + v.y * AdT33;
-    return new_v;
+    return {new_v};
 
+}
+
+turtlelib::Transform2D turtlelib::Transform2D::integrate_twist(const Twist2D & tw)
+{
+    /// Use formula from Modern Robotics
+    // Start by setting up ID transform
+    bool pure_trans = false;
+    // Need to get Tdot
+    // Using equation T_dot * T_inv = Twist
+    if (tw.omega < 1e-6) {
+        pure_trans = true;
+    }
+    if (pure_trans) {
+        // Set up the Transform
+        Transform2D T({tw.x, tw.y}); // one time unit so vel = pos
+        return T;
+    }
+    else {
+        Point2D p{};
+        p.x = (std::sin(tw.omega) / tw.omega) * tw.x - ((1 - std::cos(tw.omega)) / tw.omega) * tw.y;
+        p.y = (std::sin(tw.omega) / tw.omega) * tw.y + ((1 - std::cos(tw.omega)) / tw.omega) * tw.x;
+        Transform2D T({p.x, p.y}, tw.omega);
+        return T;
+    }
 }
 
 /// \brief invert the transformation
 /// \return the inverse transformation.
 turtlelib::Transform2D turtlelib::Transform2D::inv() const
 {
-    const double cos = std::cos(theta_);
-    const double sin = std::sin(theta_);
+    const auto cos = std::cos(theta_);
+    const auto sin = std::sin(theta_);
     Vector2D inv_translation = {(-cos * trans_.x - sin * trans_.y), (sin * trans_.x - cos * trans_.y)};
     double inv_theta = -theta_;
-    Transform2D inv(inv_translation, inv_theta);
-    return inv;
+    return {inv_translation, inv_theta};
 }
 
 /// \brief compose this transform with another and store the result
@@ -162,8 +176,8 @@ turtlelib::Transform2D turtlelib::Transform2D::inv() const
 /// \return a reference to the newly transformed operator
 turtlelib::Transform2D & turtlelib::Transform2D::operator*=(const Transform2D & rhs)
 {
-    const double cos = std::cos(theta_);
-    const double sin = std::sin(theta_);
+    const auto cos = std::cos(theta_);
+    const auto sin = std::sin(theta_);
 
     // Rotational component first
     Vector2D rhs_rotated{
@@ -205,12 +219,17 @@ double turtlelib::Transform2D::rotation() const
     return theta_;
 }
 
+// turtlelib::Transform2D turtlelib::Transform2D::integrate_twist(const Twist2D & tw)
+// {
+
+// }
+
 std::istream & turtlelib::operator>>(std::istream & is, turtlelib::Transform2D & tf)
 {
     bool brace = false;
     bool rad = true;
     Vector2D v;
-    double theta;
+    double theta = 0.0;
     if (is.peek() == '{') {
         brace = true;
         is.get();

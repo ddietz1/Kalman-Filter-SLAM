@@ -1,40 +1,62 @@
 /// \file
-/// \brief This file creates the simulator node for visualizing the bots in Rviz2.
-/// Allows us to add obstacles and arena walls.
+/// \brief ROS 2 simulator node for the NU turtlebot simulation environment.
+///
+/// This node publishes RViz2 visualization markers for the arena walls and obstacles, maintains a
+/// simulation timestep counter, simulates wheel encoder and joint state feedback for a single
+/// (red) differential-drive robot, and continuously broadcasts the robot pose transform for TF.
+///
+/// The simulator:
+/// - Uses a fixed-rate timer as the simulation "clock"
+/// - Converts commanded wheel velocities (motor command units) into wheel angular velocities (rad/s)
+/// - Integrates wheel motion to produce encoder ticks and joint states
+/// - Updates robot pose using turtlelib::DiffDrive forward kinematics
+/// - Publishes visualization markers for static arena features (walls/obstacles)
+/// - Broadcasts TF from nusim/world to red/base_footprint
 ///
 /// PARAMETERS:
-///     Hz_ (double): rate at which the simulator clock ticks
-///     x0 (double): Start x position of the red turtlebot3
-///     y0 (double): Start y position of the red turtlebot3
-///     theta0 (double): Start angle of the red turtlebot3
-///     arena_x_length (double): length of the arena
-///     arena_y_length (double): width of the arena
-///     obstacles_rad (double): radius of each obstacle
-///     obstacles_height (double): height of each obstacle
-///     obstacles_x (std::vector<double>): Vector of x positions of the obstacles
-///     obstacles_y (std::vector<double>): Vector of y positions of the obstacles
+///   - rate (double): Simulation update rate in Hz. Used for timer period and integration step (dt = 1/rate).
+///   - x0 (double): Initial x position (m) of the red robot in nusim/world.
+///   - y0 (double): Initial y position (m) of the red robot in nusim/world.
+///   - theta0 (double): Initial yaw angle (rad) of the red robot in nusim/world.
+///   - arena_x_length (double): Arena length in x (m). Used to size and place wall markers.
+///   - arena_y_length (double): Arena width in y (m). (Declared and stored; walls currently use arena_x_length in make_walls()).
+///   - obstacles.r (double): Obstacle radius (m) used for visualization marker scale.
+///   - obstacles.z (double): Obstacle height (m) used for visualization marker scale.
+///   - obstacles.x (std::vector<double>): X positions (m) for each cylindrical obstacle.
+///   - obstacles.y (std::vector<double>): Y positions (m) for each cylindrical obstacle.
+///   - motor_cmd_per_rad_sec (double): Conversion factor from motor command units (mcu) to rad/s.
+///     Each command value is multiplied by this factor to obtain wheel angular velocity.
+///   - wheel_radius (double): Wheel radius (m) used by turtlelib::DiffDrive.
+///   - track_width (double): Track width (m) used by turtlelib::DiffDrive.
+///   - encoder_ticks_per_rad (double): Conversion factor from wheel radians to encoder ticks.
+///     Encoder ticks are computed as (wheel_angle_rad * encoder_ticks_per_rad).
+///
 /// PUBLISHES:
-///     ~/timestep (std_msgs::msg::UInt64): Timestep for the simulation
-///     ~/real_walls (visualization_msgs::msg::MarkerArray): Marker array for the arena walls
-///     ~/real_obstacles (visualization_msgs::msg::MarkerArray): Marker array for the obstacles
+///   - ~/timestep (std_msgs::msg::UInt64): Monotonically increasing simulation timestep counter.
+///   - ~/real_walls (visualization_msgs::msg::MarkerArray): Static wall markers for RViz2 (transient_local).
+///   - ~/real_obstacles (visualization_msgs::msg::MarkerArray): Static obstacle markers for RViz2 (transient_local).
+///   - red/sensor_data (nuturtlebot_msgs::msg::SensorData): Simulated encoder tick readings (and stamp) for the red robot.
+///   - joint_states (sensor_msgs::msg::JointState): Simulated wheel joint positions and velocities.
+///
 /// SUBSCRIBES:
-///     topic_name (topic_type): description of the topic
+///   - red/wheel_cmd (nuturtlebot_msgs::msg::WheelCommands): Commanded wheel velocities in motor command units (mcu).
+///
 /// SERVERS:
-///     reset_srv (std_srvs::srv::Empty): Resets sim back to initial state
-/// CLIENTS:
-///     service_name (service_type): description of the service
+///   - ~/reset_timestep (std_srvs::srv::Empty): Resets the simulation timestep counter to 0.
+///     (Note: this service resets only the timestep counter in the current implementation.)
+///
 #include <chrono>
 #include <memory>
 #include <string>
 #include <functional>
 #include <vector>
 #include <array>
+#include "diff_drive.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/string.hpp"
 #include "std_msgs/msg/u_int64.hpp"
 #include "std_srvs/srv/empty.hpp"
 #include "tf2/exceptions.hpp"
-#include "tf2_ros/transform_listener.h"
 #include "tf2_ros/buffer.h"
 #include "tf2/LinearMath/Quaternion.hpp"
 #include "tf2_ros/transform_broadcaster.h"
@@ -42,13 +64,30 @@
 #include "visualization_msgs/msg/marker_array.hpp"
 #include "visualization_msgs/msg/marker.hpp"
 #include <tf2/LinearMath/Quaternion.h>
-#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp> // for toMsg (often easiest)
+#include "sensor_msgs/msg/joint_state.hpp"
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
+#include "nuturtlebot_msgs/msg/wheel_commands.hpp"
+#include "nuturtlebot_msgs/msg/sensor_data.hpp"
+
+using turtlelib::DiffDrive;
+using turtlelib::Twist2D;
+using turtlelib::Wheel_vel;
+using turtlelib::WheelCoord;
+using turtlelib::Transform2D;
+using turtlelib::Vector2D;
 using namespace std::chrono_literals;
 
 /// \brief class to create the simulator
 class nusimulator : public rclcpp::Node
 {
 public:
+  /// \brief Construct the simulator node, declare/read parameters, and create ROS interfaces.
+  ///
+  /// This constructor:
+  /// - Declares and reads simulation, arena, obstacle, and robot parameters
+  /// - Creates publishers/subscribers, timers, TF broadcaster, and reset service
+  /// - Publishes static wall and obstacle marker arrays
+  /// - Initializes the turtlelib::DiffDrive model for the red robot
   nusimulator()
   : Node("nusim"), timestep_(0)
   {
@@ -66,30 +105,15 @@ public:
     this->declare_parameter<std::vector<double>>("obstacles.x", std::vector<double>{1.0, 2.0, 3.0});
     this->declare_parameter<std::vector<double>>("obstacles.y",
       std::vector<double>{-1.0, 2.0, -3.0});
+    this->declare_parameter<double>("motor_cmd_per_rad_sec", 0.024);
+    this->declare_parameter<double>("wheel_radius", 0.033);
+    this->declare_parameter<double>("track_width", 0.16);
+    this->declare_parameter<double>("encoder_ticks_per_rad", 6.28);
 
-        // Create dynamic broadcaster - red/base_footprint -> nusim/world
-
-
-        // Create buffer
-    tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
-
-        // Create listener
-    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
-
-        // Create broadcaster
-    tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
-
-        // Create publishers
-    // Citation [2]
-    rclcpp::QoS qos(10);
-    qos.transient_local();
-    // End Citation
-    marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_walls", qos);
-    obs_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_obstacles",
-      qos);
-
-    publisher_ = this->create_publisher<std_msgs::msg::UInt64>("~/timestep", 10);
-
+    encoder_ticks_per_rad = this->get_parameter("encoder_ticks_per_rad").as_double();
+    motor_cmd_per_rad_sec = this->get_parameter("motor_cmd_per_rad_sec").as_double();
+    wheel_rad = this->get_parameter("wheel_radius").as_double();
+    track_width = this->get_parameter("track_width").as_double();
     Hz_ = this->get_parameter("rate").as_double();
     x0_ = this->get_parameter("x0").as_double();
     y0_ = this->get_parameter("y0").as_double();
@@ -103,6 +127,41 @@ public:
 
     obstacle_x = this->get_parameter("obstacles.x").as_double_array();
     obstacle_y = this->get_parameter("obstacles.y").as_double_array();
+    // Create dynamic broadcaster - red/base_footprint -> nusim/world
+
+
+    // Create buffer
+    tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
+
+        // Create broadcaster
+    tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
+
+        // Create publishers
+    // Citation [2]
+    rclcpp::QoS qos(10);
+    qos.transient_local();
+    // End Citation
+
+    // Create Publishers
+    marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_walls", qos);
+    obs_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_obstacles",
+      qos);
+
+    publisher_ = this->create_publisher<std_msgs::msg::UInt64>("~/timestep", 10);
+
+    red_sensor_data_pub = this->create_publisher<nuturtlebot_msgs::msg::SensorData>(
+      "red/sensor_data",
+      qos
+    );
+
+    joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
+
+    // Create Subscribers
+    red_wheel_cmd = this->create_subscription<nuturtlebot_msgs::msg::WheelCommands>(
+      "red/wheel_cmd",
+      10,
+      std::bind(&nusimulator::red_wheel_cmd_callback, this, std::placeholders::_1)
+    );
 
     // Citation [2]
     auto period = std::chrono::duration<double>(1.0 / Hz_);
@@ -114,7 +173,7 @@ public:
             std::bind(&nusimulator::timer_callback, this));
 
     broadcast_timer_ = this->create_wall_timer(
-            100ms,
+            std::chrono::duration_cast<std::chrono::milliseconds>(period),
             // Citation [2]
             std::bind(&nusimulator::tf_broadcast, this)
             // End Citation
@@ -126,16 +185,40 @@ public:
             std::bind(
                 &nusimulator::reset_service_callback, this,
                 std::placeholders::_1,
-                std::placeholders::_2,
-                std::placeholders::_3
+                std::placeholders::_2
             )
             // End Citation
     );
     create_walls();
     create_obstacles();
+
+    // Create Diff Drive Object
+    bot = DiffDrive(
+    WheelCoord{0.0, 0.0},
+    Transform2D{Vector2D{0.0, 0.0}, 0.0},
+    wheel_rad,
+    track_width);
   }
 
 private:
+  // Pointers
+  rclcpp::TimerBase::SharedPtr rate_timer_;
+  rclcpp::TimerBase::SharedPtr broadcast_timer_;
+  rclcpp::Service<std_srvs::srv::Empty>::SharedPtr reset_srv_;
+  rclcpp::Publisher<std_msgs::msg::UInt64>::SharedPtr publisher_;
+  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
+  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr obs_pub_;
+  rclcpp::Publisher<nuturtlebot_msgs::msg::SensorData>::SharedPtr red_sensor_data_pub;
+  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
+  rclcpp::Subscription<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr red_wheel_cmd;
+
+  std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
+  std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
+
+  uint64_t timestep_;
+  // Diff Drive object
+  DiffDrive bot{0.0, 0.0};
+
   /// \brief structure to handle the wall objects
     // Citation [2]
   struct Wall
@@ -150,6 +233,10 @@ private:
   double y0_{0.0};
   double theta0_{0.0};
   double Hz_{100.0};
+  double motor_cmd_per_rad_sec;
+  double encoder_ticks_per_rad;
+  double wheel_rad;
+  double track_width;
 
   double arena_length{10.0};
   double arena_width{10.0};
@@ -161,37 +248,83 @@ private:
   double obstacle_rad{0.1};
   double obstacle_height{0.25};
 
+  // Variables
   std::vector<double> obstacle_x;
   std::vector<double> obstacle_y;
+  Wheel_vel vel_{0.0, 0.0}; // Initially at rest
+  WheelCoord pos_{0.0, 0.0}; // Initially at zero
+  WheelCoord total_pos_{0.0, 0.0};
+  Transform2D config_{{0.0, 0.0}, 0.0};
 
-  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
-  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr obs_pub_;
-
-  /// \brief Called every timer tick, right now just publishes a simple message
-    // End Citation
+  /// \brief Called at the simulation rate to advance the simulation state and publish outputs.
+  ///
+  /// This callback:
+  /// - Increments and publishes the ~/timestep counter
+  /// - Integrates wheel angles from current wheel angular velocities (vel_) using dt = 1/Hz_
+  /// - Updates accumulated wheel positions and publishes encoder ticks on red/sensor_data
+  /// - Updates robot pose using DiffDrive forward kinematics and stores pose for TF broadcasting
+  /// - Publishes wheel joint positions/velocities on joint_states
   void timer_callback()
   {
+    auto current_time = this->get_clock()->now();
     std_msgs::msg::UInt64 msg;
     msg.data = timestep_++;
     publisher_->publish(msg);
+
+    pos_.right = vel_.right_vel * (1.0 / Hz_);
+    pos_.left = vel_.left_vel * (1.0 / Hz_);
+    total_pos_.right += pos_.right;
+    total_pos_.left += pos_.left;
+
+    // Convert to SensorData
+    nuturtlebot_msgs::msg::SensorData data;
+    data.stamp = current_time;
+    data.left_encoder = total_pos_.left * encoder_ticks_per_rad;
+    data.right_encoder = total_pos_.right * encoder_ticks_per_rad;
+
+    red_sensor_data_pub->publish(data);
+
+    bot.update_config(total_pos_);
+
+    // Grab new bot config and update member variables for tf broadcast
+    config_ = bot.track_bot_config();
+    x0_ = config_.translation().x;
+    y0_ = config_.translation().y;
+    theta0_ = config_.rotation();
+
+    //Publish joint states
+    auto joint = sensor_msgs::msg::JointState();
+    joint.header.stamp = current_time;
+
+    // Names
+    joint.name.push_back("wheel_right_joint");
+    joint.name.push_back("wheel_left_joint");
+
+    joint.position = {total_pos_.right, total_pos_.left};
+    joint.velocity = {vel_.right_vel, vel_.left_vel};
+
+    this->joint_state_pub_->publish(joint);
+
   }
-  /// \brief Service callback to reset the simulator to its initial state
-  /// \param request_header
-  /// \param request
-  /// \param response
+  /// \brief Service callback to reset the simulator timestep counter.
+  ///
+  /// \param request_header ROS middleware request header (unused).
+  /// \param request Empty service request (unused).
+  /// \param response Empty service response (unused).
+  ///
+  /// Resets timestep_ to 0 and logs an informational message.
   void reset_service_callback(
-    const std::shared_ptr<rmw_request_id_t> request_header,
-    const std::shared_ptr<std_srvs::srv::Empty::Request> request,
-    const std::shared_ptr<std_srvs::srv::Empty::Response> response
+    const std::shared_ptr<std_srvs::srv::Empty::Request>,
+    std::shared_ptr<std_srvs::srv::Empty::Response>
   )
   {
-    (void) request_header;
-    (void) request;
-    (void) response;
     timestep_ = 0;
     RCLCPP_INFO(this->get_logger(), "Timestep reset to 0");
   }
-  /// \brief Called on a timer, continually broadcasts the transform from nusim/world to red/base_footprint
+  /// \brief Broadcast the transform from nusim/world to red/base_footprint.
+  ///
+  /// Uses the current stored pose (x0_, y0_, theta0_) to populate a TransformStamped and
+  /// sends it via the tf2_ros::TransformBroadcaster.
   void tf_broadcast()
   {
     geometry_msgs::msg::TransformStamped t;
@@ -260,7 +393,7 @@ private:
       marker.color.r = 1.0f;
       marker.color.g = 0.0f;
       marker.color.b = 0.0f;
-      marker.color.a = 1.0;         // Don't forget to set the alpha!
+      marker.color.a = 1.0;
       marker_arr.markers.push_back(marker);
     }
     marker_pub_->publish(marker_arr);
@@ -268,12 +401,12 @@ private:
   /// \brief Create cylindrical obstacles based on yaml parameters
   void create_obstacles()
   {
-        // Citation [2]
+    // Citation [2]
+    if (obstacle_x.size() != obstacle_y.size()) {
+      throw std::runtime_error("obstacles x and y lists must be the same size");
+    }
     visualization_msgs::msg::MarkerArray obs_arr;
     for (size_t i = 0; i < obstacle_x.size(); ++i) {
-      if (obstacle_x.size() != obstacle_y.size()) {
-        throw std::runtime_error("obstacles x and y lists must be the same size");
-      }
       // End Citation
       double x = obstacle_x[i];
       double y = obstacle_y[i];
@@ -301,23 +434,37 @@ private:
       marker.color.r = 1.0f;
       marker.color.g = 0.0f;
       marker.color.b = 0.0f;
-      marker.color.a = 1.0;         // Don't forget to set the alpha!
+      marker.color.a = 1.0;
       obs_arr.markers.push_back(marker);
     }
     obs_pub_->publish(obs_arr);
   }
-  rclcpp::TimerBase::SharedPtr rate_timer_;
-  rclcpp::TimerBase::SharedPtr broadcast_timer_;
 
-    // tf stuff
-  std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
-  std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
-  std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
-  rclcpp::Publisher<std_msgs::msg::UInt64>::SharedPtr publisher_;
-  rclcpp::Service<std_srvs::srv::Empty>::SharedPtr reset_srv_;
-  uint64_t timestep_;
+  /// \brief Subscriber callback for commanded wheel velocities for the red robot.
+  ///
+  /// \param msg Incoming WheelCommands message containing left/right motor command units (mcu).
+  ///
+  /// Clamps each command to [-265, 265] then converts to wheel angular velocity (rad/s) using
+  /// motor_cmd_per_rad_sec, storing the result in vel_.
+  void red_wheel_cmd_callback(const nuturtlebot_msgs::msg::WheelCommands::SharedPtr msg)
+  {
+    // Sets the wheel velocities of the robot
+    // Clamp values to [-265, 265]
+    int right_vel_mcu = std::clamp(msg->right_velocity, -265, 265);
+    int left_vel_mcu = std::clamp(msg->left_velocity, -265, 265);
+
+    vel_.right_vel = right_vel_mcu * motor_cmd_per_rad_sec;  // Now rad/sec for velocity
+    vel_.left_vel = left_vel_mcu * motor_cmd_per_rad_sec;
+  }
+
 };
 /// \brief main functions for spinning the node
+///
+/// \param argc Number of command-line arguments.
+/// \param argv Command-line arguments.
+/// \return Exit code (0 on normal shutdown).
+///
+/// Initializes ROS 2, spins the nusimulator node, then shuts down.
 int main(int argc, char * argv[])
 {
   rclcpp::init(argc, argv);

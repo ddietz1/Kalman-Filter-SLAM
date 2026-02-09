@@ -1,0 +1,9 @@
+<launch>
+    <arg name="result_file" default="/tmp/turtle_control_test.xml"/>
+
+    <node pkg="nuturtle_control" exec="turtle_control" output="screen">
+        <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml" />
+    </node>
+
+    <catch2_integration_test_node pkg="nuturtle_control" exec="turtle_control_test" output="screen"/>
+</launch>
