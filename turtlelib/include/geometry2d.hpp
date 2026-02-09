@@ -149,7 +149,7 @@ struct std::formatter<turtlelib::Point2D, CharT> : std::formatter<double, CharT>
 {
     template<typename FormatContext>
     auto format(const turtlelib::Point2D& p, FormatContext& ctx) const {
-        // Citation Theo
+        // Citation [9]
         return std::format_to(ctx.out(), "({}, {})", p.x, p.y);
     }
 };

@@ -42,9 +42,7 @@ namespace turtlelib
         // would need to define your own constant for pi.
         // You should use the standardized value now
         using std::numbers::pi;
-        double angle{};
-        angle = deg * (pi / 180);
-        return angle;
+        return deg * (pi / 180.0);
     }
 
     /// \brief Convert radians to degrees
@@ -53,9 +51,7 @@ namespace turtlelib
     constexpr double rad2deg(double rad)
     {
         using std::numbers::pi;
-        double angle{};
-        angle = rad * (180 / pi);
-        return angle;
+        return rad * (180.0 / pi);
     }
 
     /// \brief Wrap an angle to (-PI, PI]
