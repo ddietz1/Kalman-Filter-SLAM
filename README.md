@@ -13,6 +13,12 @@ https://private-user-images.githubusercontent.com/107367597/546992272-88b9b63d-8
 https://private-user-images.githubusercontent.com/107367597/546992131-274ce723-63c9-45a2-945a-19d323abb639.mp4?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NzA2Mjc3OTUsIm5iZiI6MTc3MDYyNzQ5NSwicGF0aCI6Ii8xMDczNjc1OTcvNTQ2OTkyMTMxLTI3NGNlNzIzLTYzYzktNDVhMi05NDVhLTE5ZDMyM2FiYjYzOS5tcDQ_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjYwMjA5JTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI2MDIwOVQwODU4MTVaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT0zZTdkODhhMThhNThiNjRhZmZkNDhkZTgxMWE0MzdiMDYzZWYzYWU4YmFiZmY3YmVhY2VjMGZkMWEzMDU5NjU4JlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCJ9.tEr1M7rPtvg7_8GTZdAtZIOagLRV5WvAopuezxetguo
 
 After the conclusion of these tests the total odometry error was recorded as:
-x: 
-y:
-theta:
+position:
+      x: 0.22781
+      y: -0.21522
+      z: 0.0
+    orientation:
+      x: -0.0
+      y: 0.0
+      z: 0.54456
+      w: -0.63993
