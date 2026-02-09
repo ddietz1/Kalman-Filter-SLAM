@@ -223,6 +223,7 @@ private:
     // End Citation
   void timer_callback()
   {
+    auto current_time = this->get_clock()->now();
     std_msgs::msg::UInt64 msg;
     msg.data = timestep_++;
     publisher_->publish(msg);
@@ -235,7 +236,7 @@ private:
     /// \todo Publish them on red/sensor_data as a SensorData msg
     // Convert to SensorData
     nuturtlebot_msgs::msg::SensorData data;
-    data.stamp = this->get_clock()->now();
+    data.stamp = current_time;
     data.left_encoder = total_pos_.left * encoder_ticks_per_rad;
     data.right_encoder = total_pos_.right * encoder_ticks_per_rad;
 
@@ -251,7 +252,7 @@ private:
 
     //Publish joint states
     auto joint = sensor_msgs::msg::JointState();
-    joint.header.stamp = this->get_clock()->now();
+    joint.header.stamp = current_time;
     // Names
     joint.name.push_back("wheel_right_joint");
     joint.name.push_back("wheel_left_joint");

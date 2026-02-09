@@ -99,11 +99,10 @@ public:
       int left_ticks = msg->left_encoder;
       int right_ticks = msg->right_encoder;
 
-      RCLCPP_INFO(this->get_logger(), "Ticks - L: %d, R: %d", left_ticks, right_ticks);
 
       double phi_l = static_cast<double>(left_ticks) / ticks_per_rad_; // In radians
       double phi_r = static_cast<double>(right_ticks) / ticks_per_rad_;
-      RCLCPP_INFO(this->get_logger(), "Phi - L: %.6f, R: %.6f", phi_l, phi_r);
+      RCLCPP_INFO(this->get_logger(), "left_ticks: %.6f, right_ticks: %.6f", left_ticks, right_ticks);
       WheelCoord phi = {phi_r, phi_l};
 
       // CITATION [7]
@@ -123,13 +122,13 @@ public:
       // END CITATION
 
       WheelCoord old_phi = bot_.track_wheel_pos();
-      RCLCPP_INFO(this->get_logger(), "Old Phi - L: %.6f, R: %.6f", old_phi.left, old_phi.right);
+      // RCLCPP_INFO(this->get_logger(), "Old Phi - L: %.6f, R: %.6f", old_phi.left, old_phi.right);
 
       // Velocity in rad/sec
       double vel_r = (phi_r - old_phi.right) / dt;
       double vel_l = (phi_l - old_phi.left) / dt;
 
-      RCLCPP_INFO(this->get_logger(), "Vel - L: %.6f, R: %.6f", vel_l, vel_r);
+      // RCLCPP_INFO(this->get_logger(), "Vel - L: %.6f, R: %.6f", vel_l, vel_r);
       bot_.update_config(phi);
       prevTime_ = current_time;
 
