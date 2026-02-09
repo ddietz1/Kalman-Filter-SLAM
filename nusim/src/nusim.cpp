@@ -392,12 +392,12 @@ private:
   /// \brief Create cylindrical obstacles based on yaml parameters
   void create_obstacles()
   {
-        // Citation [2]
+    // Citation [2]
+    if (obstacle_x.size() != obstacle_y.size()) {
+    throw std::runtime_error("obstacles x and y lists must be the same size");
+    }
     visualization_msgs::msg::MarkerArray obs_arr;
     for (size_t i = 0; i < obstacle_x.size(); ++i) {
-      if (obstacle_x.size() != obstacle_y.size()) {
-        throw std::runtime_error("obstacles x and y lists must be the same size");
-      }
       // End Citation
       double x = obstacle_x[i];
       double y = obstacle_y[i];
