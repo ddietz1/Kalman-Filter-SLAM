@@ -6,6 +6,7 @@ This repository consists of several ROS packages
 - <nuturtle_description> - Specifies the turtlebot3 xacro files and rviz configuration for viewing mutliple bots in a single arena.
 - <turtlelib> - Package with multiple classes for allowing Transform, Vector, Point, and Twist object arithmetic.
 - <nusim> - A simulator for adding obstacles and walls to the rviz arena within a ROS node which also creates multiple publishers and a reset service.
+- <nuturtle_control> = Package containing ROS nodes for Odometry, robot control, and specific commands such as making the robot move in a circle or via teleop.
 
 # Videos of the turtlebot3
 https://private-user-images.githubusercontent.com/107367597/546992272-88b9b63d-8e34-403e-ac9a-281c74fcaded.mp4?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NzA2Mjc3MzMsIm5iZiI6MTc3MDYyNzQzMywicGF0aCI6Ii8xMDczNjc1OTcvNTQ2OTkyMjcyLTg4YjliNjNkLThlMzQtNDAzZS1hYzlhLTI4MWM3NGZjYWRlZC5tcDQ_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjYwMjA5JTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI2MDIwOVQwODU3MTNaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT00ZjBmM2IxODYxZTM1ZGYyMGY3MGQyN2NiMzQzZTM5OWI2NTNkYmQzMjY1MWNkMGQxMjE3MWM2ZmM5ODAzNDAwJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCJ9.GCWQS1hsusx8Jw-dexZiTYXbugxJihUEK93SpvoFZew
