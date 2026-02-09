@@ -9,4 +9,5 @@ HW 2
 [7] Greg Aiosa
 [8] ChatGPT. OpenAI. Used on 02/1/2026. Transcript is in https://chatgpt.com/share/6989dc7d-8360-8002-8a86-236c0bda8037 General assistance from ChatGPT(fixing build errors etc...)
 [9] Theo Coulson
+[10] Youtube-Detailed and Correct Derivation of Kinematics Equations of Differential Drive Mobile Robot. Used on 1/28/26. https://www.youtube.com/watch?v=YxuJFQZh94Q. Used for better understanding of diff drive kinematics and equations.
 
