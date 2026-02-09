@@ -24,55 +24,90 @@ add_executable(turtle_control src/turtle_control.cpp)
 add_executable(odometry src/odometry.cpp)
 add_executable(circle src/circle.cpp)
 
-ament_target_dependencies(turtle_control
-  rclcpp
-  std_msgs
-  std_srvs
-  sensor_msgs
-  geometry_msgs
-  tf2
-  tf2_ros
-  tf2_geometry_msgs
-  nuturtlebot_msgs
-  nav_msgs
-  nuturtle_control_interfaces
-)
-
-ament_target_dependencies(odometry
-  rclcpp
-  std_msgs
-  std_srvs
-  geometry_msgs
-  sensor_msgs
-  tf2
-  tf2_ros
-  nuturtlebot_msgs
-  nav_msgs
-  nuturtle_control_interfaces
-)
-
-ament_target_dependencies(circle
-  rclcpp
-  std_msgs
-  std_srvs
-  geometry_msgs
-  sensor_msgs
-  tf2_ros
-  nav_msgs
-  nuturtle_control_interfaces
-)
-
-target_link_libraries(turtle_control
+target_link_libraries(
+  turtle_control PUBLIC rclcpp::rclcpp ${std_msgs_TARGETS}
+  ${std_srvs_TARGETS}
+  ${sensor_msgs_TARGETS}
+  ${geometry_msgs_TARGETS}
+  ${tf2_TARGETS}
+  ${tf2_ros_TARGETS}
+  ${tf2_geometry_msgs_TARGETS}
+  ${nuturtlebot_msgs_TARGETS}
+  ${nav_msgs_TARGETS}
+  ${nuturtle_control_interfaces_TARGETS}
   turtlelib::turtlelib
 )
-
-target_link_libraries(odometry
+# ament_target_dependencies(turtle_control
+#   rclcpp
+#   std_msgs
+#   std_srvs
+#   sensor_msgs
+#   geometry_msgs
+#   tf2
+#   tf2_ros
+#   tf2_geometry_msgs
+#   nuturtlebot_msgs
+#   nav_msgs
+#   nuturtle_control_interfaces
+# )
+target_link_libraries(
+  odometry PUBLIC rclcpp::rclcpp ${std_msgs_TARGETS}
+  ${std_srvs_TARGETS}
+  ${sensor_msgs_TARGETS}
+  ${geometry_msgs_TARGETS}
+  ${tf2_TARGETS}
+  ${tf2_ros_TARGETS}
+  ${nuturtlebot_msgs_TARGETS}
+  ${nav_msgs_TARGETS}
+  ${nuturtle_control_interfaces_TARGETS}
   turtlelib::turtlelib
 )
+# ament_target_dependencies(odometry
+#   rclcpp
+#   std_msgs
+#   std_srvs
+#   geometry_msgs
+#   sensor_msgs
+#   tf2
+#   tf2_ros
+#   nuturtlebot_msgs
+#   nav_msgs
+#   nuturtle_control_interfaces
+# )
 
-target_link_libraries(circle
+target_link_libraries(
+  circle PUBLIC rclcpp::rclcpp ${std_msgs_TARGETS}
+  ${std_srvs_TARGETS}
+  ${sensor_msgs_TARGETS}
+  ${geometry_msgs_TARGETS}
+  ${tf2_ros_TARGETS}
+  ${tf2_geometry_msgs_TARGETS}
+  ${nav_msgs_TARGETS}
+  ${nuturtle_control_interfaces_TARGETS}
   turtlelib::turtlelib
 )
+# ament_target_dependencies(circle
+#   rclcpp
+#   std_msgs
+#   std_srvs
+#   geometry_msgs
+#   sensor_msgs
+#   tf2_ros
+#   nav_msgs
+#   nuturtle_control_interfaces
+# )
+
+# target_link_libraries(turtle_control
+#   turtlelib::turtlelib
+# )
+
+# target_link_libraries(odometry
+#   turtlelib::turtlelib
+# )
+
+# target_link_libraries(circle
+#   turtlelib::turtlelib
+# )
 
 # Include directories
 target_include_directories(turtle_control PUBLIC
@@ -111,38 +146,66 @@ if(BUILD_TESTING)
       test/turtle_odom_test_node.cpp
   )
 
-  target_link_libraries(turtle_control_test
-      turtlelib::turtlelib
-      catch_ros2::catch_ros2_with_node_main
-  )
-
-  target_link_libraries(turtle_odom_test_node
-      turtlelib::turtlelib
-      catch_ros2::catch_ros2_with_node_main
-  ) 
-
-  ament_target_dependencies(
+  target_link_libraries(
     turtle_control_test
-    rclcpp
-    std_srvs
-    geometry_msgs
-    nuturtlebot_msgs
-    sensor_msgs
-    tf2
-    tf2_ros
+    rclcpp::rclcpp
+    ${std_srvs_TARGETS}
+    ${geometry_msgs_TARGETS}
+    ${nuturtlebot_msgs_TARGETS}
+    ${tf2_TARGETS}
+    ${tf2_ros_TARGETS}
+    ${sensor_msgs_TARGETS}
+    turtlelib::turtlelib
+    catch_ros2::catch_ros2_with_node_main
   )
 
-  ament_target_dependencies(
+  target_link_libraries(
     turtle_odom_test_node
-    rclcpp
-    std_srvs
-    geometry_msgs
-    sensor_msgs
-    tf2
-    tf2_ros
-    nav_msgs
-    nuturtle_control_interfaces
+    rclcpp::rclcpp
+    ${std_srvs_TARGETS}
+    ${geometry_msgs_TARGETS}
+    ${nuturtlebot_msgs_TARGETS}
+    ${tf2_TARGETS}
+    ${tf2_ros_TARGETS}
+    ${sensor_msgs_TARGETS}
+    ${nuturtle_control_interfaces_TARGETS}
+    turtlelib::turtlelib
+    catch_ros2::catch_ros2_with_node_main
   )
+
+  # target_link_libraries(turtle_control_test
+  #     turtlelib::turtlelib
+  #     catch_ros2::catch_ros2_with_node_main
+  # )
+
+  # target_link_libraries(turtle_odom_test_node
+  #     turtlelib::turtlelib
+  #     catch_ros2::catch_ros2_with_node_main
+  # ) 
+
+
+  # ament_target_dependencies(
+  #   turtle_control_test
+  #   rclcpp
+  #   std_srvs
+  #   geometry_msgs
+  #   nuturtlebot_msgs
+  #   sensor_msgs
+  #   tf2
+  #   tf2_ros
+  # )
+
+  # ament_target_dependencies(
+  #   turtle_odom_test_node
+  #   rclcpp
+  #   std_srvs
+  #   geometry_msgs
+  #   sensor_msgs
+  #   tf2
+  #   tf2_ros
+  #   nav_msgs
+  #   nuturtle_control_interfaces
+  # )
 
 
   install(
