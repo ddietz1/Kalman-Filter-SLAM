@@ -1,3 +1,4 @@
+// Refer to doc/kinematics for derivations
 #include "diff_drive.hpp"
 #include <istream>
 #include <ostream>
@@ -58,7 +59,9 @@ void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
     double arc_left = delta_phil * wheel_rad_;
 
     // Compute distance
+    // EQUATION [4]
     double Vb = (arc_right + arc_left)/2;
+    // EQUATION [3]
     double omega = (arc_right - arc_left)/wheel_dist_;
 
     // Determine if the path is straight or circular
@@ -89,21 +92,22 @@ void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
 
 Wheel_vel turtlelib::DiffDrive::compute_wheel_velocity(const Twist2D tw_b)
 {
-    // Calculate twist in the wheel frames, apply adjoint
-    Twist2D tw_wr;  // Right wheel
-    tw_wr.omega = tw_b.omega;
-    tw_wr.x = tw_b.x + (wheel_dist_ / 2) * tw_b.omega;
-    tw_wr.y = tw_b.y;
+    // // Calculate twist in the wheel frames, apply adjoint
+    // Twist2D tw_wr;  // Right wheel
+    // tw_wr.omega = tw_b.omega;
+    // tw_wr.x = tw_b.x + (wheel_dist_ / 2) * tw_b.omega;
+    // tw_wr.y = tw_b.y;
 
-    Twist2D tw_wl;  // Left wheel
-    tw_wl.omega = tw_b.omega;
-    tw_wl.x = tw_b.x - (wheel_dist_ / 2) * tw_b.omega;
-    tw_wl.y = tw_b.y;
+    // Twist2D tw_wl;  // Left wheel
+    // tw_wl.omega = tw_b.omega;
+    // tw_wl.x = tw_b.x - (wheel_dist_ / 2) * tw_b.omega;
+    // tw_wl.y = tw_b.y;
     if (tw_b.y > 1e-6)
     {throw std::invalid_argument("No wheel velocities can satisfy this twist without slipping");}
 
     // Solve for angular velocity of each wheel
     // No y component due to no slipping constraint
+    // EQUATION [1]
     double phi_dot_r = ((wheel_dist_ / 2) * tw_b.omega + tw_b.x) / wheel_rad_;
     double phi_dot_l = ((-wheel_dist_ / 2) * tw_b.omega + tw_b.x) / wheel_rad_;
 
@@ -118,11 +122,14 @@ Twist2D turtlelib::DiffDrive::compute_body_twist(const WheelCoord new_phi)
     WheelCoord phi = track_wheel_pos();
 
     // Compute velocity
+    // EQUATION [2]
     double dphi_r = wheel_rad_ * (new_phi.right - phi.right);
     double dphi_l = wheel_rad_ * (new_phi.left - phi.left);
 
     Twist2D body_tw;
+    // EQUATION [3]
     body_tw.omega = (dphi_r - dphi_l) / wheel_dist_;
+    // EQUATION [4]
     body_tw.x = 0.5 * (dphi_r + dphi_l);
     body_tw.y = 0.0;
     return body_tw;

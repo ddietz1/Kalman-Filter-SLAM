@@ -1,19 +1,34 @@
 /// \file
-/// \brief ros2 node for controlling the turtle in real life or rviz simulation
+/// \brief ROS 2 node that converts commanded body twists into wheel commands and publishes joint states.
+///
+/// This node provides the core control/feedback interface for the (nu)turtlebot:
+/// - Subscribes to body velocity commands (cmd_vel) and converts them to left/right wheel commands
+///   using turtlelib::DiffDrive inverse kinematics.
+/// - Subscribes to encoder sensor data (sensor_data), converts ticks to wheel angles, estimates wheel
+///   angular velocity from successive measurements, updates the internal DiffDrive forward kinematics,
+///   and publishes joint_states for visualization / downstream consumers.
 ///
 /// PARAMETERS:
-///     wheel_radius(double): The radius of each wheel of the robot
-///     track_width(double): The distance between each wheel on the robot
-///     encoder_ticks_per_rad(double): Number of ticks of the encoder per radian
-/// PUBLISHES:
-///     WheelCommand msgs on the "wheel_cmd" topic
-///     JointState msgs on the "joint_states" topic
-/// SUBSCRIBES:
-///     Twist msgs on the "cmd_vel" topic
-///     SensorData msgs on the "sensor data" topic
-/// SERVERS:
+///   - wheel_radius (double): Wheel radius (m) used to initialize turtlelib::DiffDrive.
+///   - track_width (double): Track width (m) used to initialize turtlelib::DiffDrive.
+///   - motor_cmd_max (int): Maximum absolute motor command (mcu). (Declared; not used directly in this implementation.)
+///   - motor_cmd_per_rad_sec (double): Conversion factor between motor command units and wheel angular velocity.
+///     In this implementation, wheel command is computed as (rad/s) / motor_cmd_per_rad_sec.
+///   - encoder_ticks_per_rad (double): Conversion factor from wheel radians to encoder ticks.
+///     Wheel angle is computed as ticks / encoder_ticks_per_rad.
+///   - collision_radius (double): Robot collision radius (m). (Declared; not used directly in this implementation.)
 ///
-/// CLIENTS:
+/// PUBLISHES:
+///   - wheel_cmd (nuturtlebot_msgs::msg::WheelCommands): Motor commands for left and right wheels (mcu).
+///     Published in response to cmd_vel.
+///   - joint_states (sensor_msgs::msg::JointState): Wheel joint positions (rad) and velocities (rad/s),
+///     for "wheel_right_joint" and "wheel_left_joint".
+///
+/// SUBSCRIBES:
+///   - cmd_vel (geometry_msgs::msg::Twist): Desired body twist.
+///     Uses linear.x, linear.y, and angular.z to compute wheel angular velocities.
+///   - sensor_data (nuturtlebot_msgs::msg::SensorData): Encoder tick readings and timestamp.
+///     Uses left_encoder, right_encoder, and stamp to compute wheel angles and estimate velocities.
 ///
 
 #include "diff_drive.hpp"
@@ -42,6 +57,18 @@ using namespace turtlelib;
 class turtle_control : public rclcpp::Node
 {
 public:
+  /// \brief Construct the control node and create ROS interfaces.
+  ///
+  /// This constructor:
+  /// - Declares required parameters and reads wheel geometry / encoder conversion values
+  /// - Initializes a turtlelib::DiffDrive model
+  /// - Creates publishers for wheel_cmd and joint_states
+  /// - Creates subscriptions:
+  ///   - cmd_vel: convert twist to wheel commands and publish WheelCommands
+  ///   - sensor_data: convert encoder ticks to wheel angles, estimate wheel velocities, and publish JointState
+  ///
+  /// \throws rclcpp::exceptions::ParameterUninitializedException if required parameters are not set.
+  ///         The exception is logged and the node initiates shutdown.
   turtle_control()
   : Node("nuturtle_control")
   {
@@ -60,14 +87,14 @@ public:
       track_width_ = this->get_parameter("track_width").as_double();
       ticks_per_rad_ = this->get_parameter("encoder_ticks_per_rad").as_double();
     }
-    // Citation Chat GPT
+    // Citation [8]
     catch (const rclcpp::exceptions::ParameterUninitializedException & e) {
     RCLCPP_ERROR(this->get_logger(), "%s", e.what());
     rclcpp::shutdown();
     throw;
     // End Citation
 }
-    // motor_cmd_per_rad_sec = this->get_parameter("motor_cmd_per_rad_sec").as_double();
+
     bot_ = DiffDrive(wheel_rad_, track_width_);
         
     // Create publishers
@@ -75,7 +102,15 @@ public:
 
     joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
 
-        // Callbacks
+    // Callbacks
+
+    /// \brief Subscription callback for cmd_vel: converts a desired twist into wheel motor commands.
+    ///
+    /// Uses turtlelib::DiffDrive inverse kinematics:
+    /// - Reads x = linear.x, y = linear.y, omega = angular.z from the Twist message
+    /// - Computes wheel angular velocities (rad/s) via bot_.compute_wheel_velocity(...)
+    /// - Converts wheel angular velocities to motor command units (mcu) by dividing by motor_cmd_per_rad_sec
+    /// - Publishes nuturtlebot_msgs::msg::WheelCommands on wheel_cmd
     auto twist_callback =
     [this](geometry_msgs::msg::Twist::SharedPtr msg) -> void {
       // publishes wheel commands to make the bot follow a certain twist
@@ -90,6 +125,16 @@ public:
       this->wheel_pub_->publish(cmd);
     };
 
+    /// \brief Subscription callback for sensor_data: publishes wheel joint positions and velocities.
+    ///
+    /// This callback:
+    /// - Converts encoder ticks to wheel angles (rad) using encoder_ticks_per_rad:
+    ///     phi_l = left_ticks / ticks_per_rad_, phi_r = right_ticks / ticks_per_rad_
+    /// - On the first received message, initializes the DiffDrive state and stores the timestamp
+    /// - For subsequent messages, computes dt from message stamps, estimates wheel angular velocities:
+    ///     vel_r = (phi_r - old_phi.right) / dt, vel_l = (phi_l - old_phi.left) / dt
+    /// - Updates the internal DiffDrive configuration with the new wheel angles
+    /// - Publishes sensor_msgs::msg::JointState on joint_state
     auto sensor_callback =
     [this](nuturtlebot_msgs::msg::SensorData::SharedPtr msg) -> void {
       // publishes joint states to provide the angle and velocity
@@ -175,7 +220,14 @@ private:
   rclcpp::Publisher<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr wheel_pub_;
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
 };
+
 /// \brief main functions for spinning the node
+///
+/// \param argc Number of command-line arguments.
+/// \param argv Command-line arguments.
+/// \return Exit code (0 on normal shutdown).
+///
+/// Initializes ROS 2, spins the turtle_control node, then shuts down.
 int main(int argc, char * argv[])
 {
   rclcpp::init(argc, argv);

@@ -1,20 +1,39 @@
 /// \file
-/// \brief ros2 node tracking the odometry of the turtlebot3
+/// \brief ROS 2 node that computes and publishes differential-drive odometry for the TurtleBot3.
+///
+/// This node listens to wheel joint states, uses turtlelib::DiffDrive to update the robot pose
+/// via forward kinematics, publishes a nav_msgs::msg::Odometry message, and broadcasts the TF
+/// transform from the odometry frame to the robot base frame. A service is provided to set the
+/// initial pose of the odometry estimate.
 ///
 /// PARAMETERS:
-///     body_id(string): Frame ID of the base of the turtlebot3
-///     odom_id(string): Frame ID of the odometry frame
-///     wheel_left(string): Frame ID of the left wheel
-///     wheel_right(string): Frame ID of the right wheel
-///     wheel_rad(double): Radius of the wheels
-///     track_width(double): Distance between wheels
+///   - body_id (string): Child frame ID for the robot base (e.g., "base_footprint").
+///     Used as nav_msgs/Odometry child_frame_id and TF child_frame_id.
+///   - odom_id (string): Odometry frame ID (e.g., "odom").
+///     Used as nav_msgs/Odometry header.frame_id and TF header.frame_id.
+///   - wheel_left (string): Name/ID for the left wheel joint/frame parameter.
+///     Must be set (non-empty) or the node shuts down.
+///   - wheel_right (string): Name/ID for the right wheel joint/frame parameter.
+///     Must be set (non-empty) or the node shuts down.
+///   - wheel_radius (double): Wheel radius (m) passed to turtlelib::DiffDrive.
+///   - track_width (double): Track width (m) passed to turtlelib::DiffDrive.
+///
 /// PUBLISHES:
-/// Odometry msg on the "odom" topic
+///   - odom (nav_msgs::msg::Odometry): Odometry estimate for the robot.
+///     pose is filled from the DiffDrive configuration; header.frame_id = odom_id,
+///     child_frame_id = body_id.
+///
 /// SUBSCRIBES:
-/// Joint State msg on the "joint_state" topic.
+///   - joint_states (sensor_msgs::msg::JointState): Wheel joint states.
+///     This implementation uses msg->position[0] as the right wheel angle (rad) and
+///     msg->position[1] as the left wheel angle (rad).
+///
 /// SERVICES:
-/// 
-/// CLIENTS:
+///   - initial_pose (nuturtle_control_interfaces::srv::Config): Sets the initial odometry pose.
+///     Request fields used:
+///       - x (double): Initial x position (m)
+///       - y (double): Initial y position (m)
+///       - theta (double): Initial yaw (rad)
 ///
 
 #include "diff_drive.hpp"
@@ -35,6 +54,13 @@
 class odometry : public rclcpp::Node
 {
 public:
+  /// \brief Construct the odometry node and create ROS interfaces.
+  ///
+  /// This constructor:
+  /// - Declares and reads required parameters (frame IDs, wheel geometry, wheel identifiers)
+  /// - Initializes a turtlelib::DiffDrive model with the provided wheel radius and track width
+  /// - Creates a TF broadcaster, odometry publisher, joint state subscriber, and initial pose service
+  /// - Initializes the odometry message frame IDs (header.frame_id and child_frame_id)
   odometry()
   : Node("odometry")
   {
@@ -113,6 +139,12 @@ private:
   rclcpp::Service<nuturtle_control_interfaces::srv::Config>::SharedPtr initial_pose_srv;
 
   // Create callbacks
+  /// \brief Service callback to set the initial odometry pose.
+  ///
+  /// \param request Incoming request containing x, y, and theta for the desired initial pose.
+  /// \param response Outgoing response (unused by this implementation).
+  ///
+  /// Forces the DiffDrive internal configuration to the requested pose.
   void initial_pose_callback(
     const std::shared_ptr<nuturtle_control_interfaces::srv::Config::Request> request,
     const std::shared_ptr<nuturtle_control_interfaces::srv::Config::Response> response
@@ -122,6 +154,16 @@ private:
     bot.force_config(turtlelib::Transform2D{turtlelib::Vector2D{request->x, request->y}, request->theta});
   }
 
+  /// \brief Subscriber callback that updates odometry from wheel joint states and publishes outputs.
+  ///
+  /// \param msg Incoming JointState message containing wheel positions (rad).
+  ///
+  /// This callback:
+  /// - Interprets wheel angles as phi = {right, left} from msg->position[0], msg->position[1]
+  /// - Computes the body twist from the wheel motion (computed but not published in this implementation)
+  /// - Updates the DiffDrive configuration and extracts the new pose
+  /// - Populates and publishes nav_msgs::msg::Odometry on `odom`
+  /// - Broadcasts TF transform from odom_id to body_id using the computed pose
   void joint_state_callback(sensor_msgs::msg::JointState::SharedPtr msg)
     {
     
@@ -165,7 +207,14 @@ private:
     tf_broadcaster->sendTransform(t);
 }
 };
+
 /// \brief main functions for spinning the node
+///
+/// \param argc Number of command-line arguments.
+/// \param argv Command-line arguments.
+/// \return Exit code (0 on normal shutdown).
+///
+/// Initializes ROS 2, spins the odometry node, then shuts down.
 int main(int argc, char * argv[])
 {
   rclcpp::init(argc, argv);

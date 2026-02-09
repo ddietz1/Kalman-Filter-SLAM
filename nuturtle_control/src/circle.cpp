@@ -1,20 +1,26 @@
 /// \file
-/// \brief ros2 node tracking the odometry of the turtlebot3
+/// \brief ROS 2 node that publishes velocity commands to drive the robot in a circle.
+///
+/// This node continuously publishes geometry_msgs::msg::Twist commands on `cmd_vel` at a fixed rate.
+/// The angular velocity and circle radius are set via a custom `control` service. Two additional
+/// services allow reversing the direction of motion and stopping the robot.
 ///
 /// PARAMETERS:
-///     body_id(string): Frame ID of the base of the turtlebot3
-///     odom_id(string): Frame ID of the odometry frame
-///     wheel_left(string): Frame ID of the left wheel
-///     wheel_right(string): Frame ID of the right wheel
-///     wheel_rad(double): Radius of the wheels
-///     track_width(double): Distance between wheels
+///   - frequency (int): Command publish frequency in Hz. Used to set the wall-timer period
+///     (period = 1000/frequency ms).
+///
 /// PUBLISHES:
-/// Odometry msg on the "odom" topic
-/// SUBSCRIBES:
-/// Joint State msg on the "joint_state" topic.
+///   - cmd_vel (geometry_msgs::msg::Twist): Velocity command for the robot.
+///     - angular.z is set to the commanded angular velocity (rad/s)
+///     - linear.x is set to angular.z * radius (m/s)
+///
 /// SERVICES:
-/// 
-/// CLIENTS:
+///   - control (nuturtle_control_interfaces::srv::Control): Sets the commanded angular velocity and radius.
+///     - Request fields used:
+///       - velocity (double): Desired angular velocity about z (rad/s).
+///       - radius (double): Desired circle radius (m). Used to compute linear.x = velocity * radius.
+///   - reverse (std_srvs::srv::Empty): Reverses the direction of motion by negating the current velocity.
+///   - stop (std_srvs::srv::Empty): Stops the robot by setting velocity to 0.
 ///
 
 #include "diff_drive.hpp"
@@ -36,6 +42,16 @@
 class circle : public rclcpp::Node
 {
 public:
+  /// \brief Construct the circle command node and create ROS interfaces.
+  ///
+  /// This constructor:
+  /// - Declares and reads the `frequency` parameter
+  /// - Creates a publisher for cmd_vel
+  /// - Creates a periodic timer to publish Twist commands
+  /// - Creates three services:
+  ///   - control: set velocity and radius
+  ///   - reverse: negate current velocity
+  ///   - stop: zero current velocity
   circle()
   : Node("circle"), timer_count_(0)
   {
@@ -98,6 +114,14 @@ private:
   int frequency;
   int timer_count_;
 
+  /// \brief Timer callback that publishes the current Twist command on cmd_vel.
+  ///
+  /// Populates a geometry_msgs::msg::Twist message as:
+  /// - angular.z = velocity_ (rad/s)
+  /// - linear.x  = velocity_ * radius_ (m/s)
+  /// - linear.y  = 0.0
+  ///
+  /// and publishes it on `cmd_vel`.
   void timer_callback()
   {
     // Initialize empty Twist msg
@@ -110,6 +134,14 @@ private:
     this->vel_pub->publish(vel);
   }
 
+  /// \brief Service callback to set the commanded angular velocity and circle radius.
+  ///
+  /// \param request Incoming service request containing desired velocity and radius.
+  /// \param response Outgoing service response (unused by this implementation).
+  ///
+  /// Updates:
+  /// - velocity_ = request->velocity
+  /// - radius_   = request->radius
   void control_callback(
     const std::shared_ptr<nuturtle_control_interfaces::srv::Control::Request> request,
     const std::shared_ptr<nuturtle_control_interfaces::srv::Control::Response> response
@@ -119,6 +151,21 @@ private:
     radius_ = request->radius;
   }
 
+  /// \brief Service callback to reverse direction of motion.
+  ///
+  /// \param request Empty service request (unused).
+  /// \param response Empty service response (unused).
+  ///
+  /// Negates the current commanded angular velocity:
+  /// - velocity_ *= -1
+
+  /// \brief Service callback to stop the robot motion.
+  ///
+  /// \param request Empty service request (unused).
+  /// \param response Empty service response (unused).
+  ///
+  /// Sets:
+  /// - velocity_ = 0.0
   void reverse_callback(
     const std::shared_ptr<std_srvs::srv::Empty::Request> request,
     const std::shared_ptr<std_srvs::srv::Empty::Response> response
@@ -135,7 +182,14 @@ private:
     velocity_ = 0.0;
   }
 };
+
 /// \brief main functions for spinning the node
+///
+/// \param argc Number of command-line arguments.
+/// \param argv Command-line arguments.
+/// \return Exit code (0 on normal shutdown).
+///
+/// Initializes ROS 2, spins the circle node, then shuts down.
 int main(int argc, char * argv[])
 {
   rclcpp::init(argc, argv);

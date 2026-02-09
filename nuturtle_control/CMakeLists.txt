@@ -141,6 +141,7 @@ if(BUILD_TESTING)
     tf2
     tf2_ros
     nav_msgs
+    nuturtle_control_interfaces
   )
 
 
