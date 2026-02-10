@@ -156,7 +156,6 @@ public:
         double vel_r = (phi_r - old_phi.right) / dt;
         double vel_l = (phi_l - old_phi.left) / dt;
 
-        RCLCPP_INFO(this->get_logger(), "Vel - L: %.6f, R: %.6f", vel_l, vel_r);
         bot_.update_config(phi);
         prevTime_ = current_time;
 
