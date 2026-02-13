@@ -87,5 +87,7 @@
     </node>
 
     <node pkg="numsr_turtlebot" exec="numsr_turtlebot" name="numsr_turtlebot"/>
+
+    <node pkg="hls_lfcd_lds_drver" exec="hlds_laser_publisher" name="laser"/>
   </group>
 </launch>
