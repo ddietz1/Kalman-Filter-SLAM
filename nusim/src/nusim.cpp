@@ -61,13 +61,17 @@
 #include "tf2/LinearMath/Quaternion.hpp"
 #include "tf2_ros/transform_broadcaster.h"
 #include "geometry_msgs/msg/transform_stamped.hpp"
+#include "geometry_msgs/msg/pose.hpp"
+#include "geometry_msgs/msg/pose_stamped.hpp"
 #include "visualization_msgs/msg/marker_array.hpp"
 #include "visualization_msgs/msg/marker.hpp"
 #include <tf2/LinearMath/Quaternion.h>
 #include "sensor_msgs/msg/joint_state.hpp"
+#include "sensor_msgs/msg/laser_scan.hpp"
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include "nuturtlebot_msgs/msg/wheel_commands.hpp"
 #include "nuturtlebot_msgs/msg/sensor_data.hpp"
+#include "nav_msgs/msg/path.hpp"
 
 using turtlelib::DiffDrive;
 using turtlelib::Twist2D;
@@ -156,6 +160,10 @@ public:
 
     joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
 
+    nav_pub_ = this->create_publisher<nav_msgs::msg::Path>("nav_msgs", 10);
+
+    laser_pub_ this->create_publisher<sensor_msgs::msg::LaserScan>("laser_scan", 10);
+
     // Create Subscribers
     red_wheel_cmd = this->create_subscription<nuturtlebot_msgs::msg::WheelCommands>(
       "red/wheel_cmd",
@@ -210,6 +218,8 @@ private:
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr obs_pub_;
   rclcpp::Publisher<nuturtlebot_msgs::msg::SensorData>::SharedPtr red_sensor_data_pub;
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
+  rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr nav_pub_;
+  rclcpp::Publisher<sensor_msgs::msg::LaserScan>::SharedPtr laser_pub_;
   rclcpp::Subscription<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr red_wheel_cmd;
 
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
@@ -218,6 +228,9 @@ private:
   uint64_t timestep_;
   // Diff Drive object
   DiffDrive bot{0.0, 0.0};
+
+  // Create PoseStamped array to hold poses for Path
+  std::vector<geometry_msgs::msg::PoseStamped> poses_;
 
   /// \brief structure to handle the wall objects
     // Citation [2]
@@ -291,6 +304,27 @@ private:
     x0_ = config_.translation().x;
     y0_ = config_.translation().y;
     theta0_ = config_.rotation();
+
+    // Update the path with the new robot pose
+    geometry_msgs::msg::PoseStamped pose;
+    pose.pose.position.x = x0_;
+    pose.pose.position.y = y0_;
+    pose.pose.position.z = 0.0;
+    pose.pose.orientation.x = 0.0;
+    pose.pose.orientation.y = 0.0;
+    pose.pose.orientation.z = theta0_;
+    pose.pose.orientation.w = 1.0;  // Check this
+    pose.header.stamp = current_time;
+    poses_.push_back(pose);
+
+    // Create nav_msgs Path object
+    nav_msgs::msg::Path path;
+    path.header.stamp = current_time;
+    path.header.frame_id = "nusim/world";
+    path.poses = poses_;
+
+    // Publish nav msg
+    this->nav_pub_->publish(path);
 
     //Publish joint states
     auto joint = sensor_msgs::msg::JointState();
