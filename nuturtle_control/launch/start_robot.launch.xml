@@ -88,6 +88,9 @@
 
     <node pkg="numsr_turtlebot" exec="numsr_turtlebot" name="numsr_turtlebot"/>
 
-    <node pkg="hls_lfcd_lds_drver" exec="hlds_laser_publisher" name="laser"/>
+    <include file="$(find-pkg-share hls_lfcd_lds_driver)/launch/hlds_laser.launch.py">
+      <arg name="port" value="/dev/ttyUSB0"/>
+      <arg name="frame_id" value="laser"/>
+    </include>
   </group>
 </launch>

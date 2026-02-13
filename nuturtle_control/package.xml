@@ -10,6 +10,7 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <depend>turtlelib</depend>
+  <depend>lhs_lfcd_lhs_driver</depend>
 
   <build_depend>nuturtlebot_msgs</build_depend>
 
