@@ -162,7 +162,7 @@ public:
 
     nav_pub_ = this->create_publisher<nav_msgs::msg::Path>("nav_msgs", 10);
 
-    laser_pub_ this->create_publisher<sensor_msgs::msg::LaserScan>("laser_scan", 10);
+    laser_pub_ = this->create_publisher<sensor_msgs::msg::LaserScan>("laser_scan", 10);
 
     // Create Subscribers
     red_wheel_cmd = this->create_subscription<nuturtlebot_msgs::msg::WheelCommands>(
@@ -313,7 +313,7 @@ private:
     pose.pose.orientation.x = 0.0;
     pose.pose.orientation.y = 0.0;
     pose.pose.orientation.z = theta0_;
-    pose.pose.orientation.w = 1.0;  // Check this
+    pose.pose.orientation.w = 1.0;
     pose.header.stamp = current_time;
     poses_.push_back(pose);
 

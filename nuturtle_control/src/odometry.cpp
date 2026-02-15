@@ -45,6 +45,8 @@
 #include "tf2/LinearMath/Quaternion.h"
 #include "nuturtle_control_interfaces/srv/config.hpp"
 #include "geometry_msgs/msg/transform_stamped.hpp"
+#include "geometry_msgs/msg/pose_stamped.hpp"
+#include "nav_msgs/msg/path.hpp"
 
 class odometry : public rclcpp::Node
 {
@@ -97,6 +99,8 @@ public:
   // Create Publishers
     odom_pub = this->create_publisher<nav_msgs::msg::Odometry>("odom", 10);
 
+    nav_pub_ = this->create_publisher<nav_msgs::msg::Path>("nav_msgs", 10);
+
   // Create Subscribers
     joint_sub = this->create_subscription<sensor_msgs::msg::JointState>(
     "joint_states",
@@ -130,7 +134,11 @@ private:
   std::string odom_id;
   std::string body_id;
 
+  // Create PoseStamped array to hold poses for Path
+  std::vector<geometry_msgs::msg::PoseStamped> poses_;
+
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub;
+  rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr nav_pub_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_sub;
   rclcpp::Service<nuturtle_control_interfaces::srv::Config>::SharedPtr initial_pose_srv;
 
@@ -183,6 +191,26 @@ private:
     odom_msg.pose.pose.orientation.w = q.w();
 
     this->odom_pub->publish(odom_msg);
+
+    // Create pose stamped msg
+    geometry_msgs::msg::PoseStamped pose;
+    pose.pose.position.x = odom_msg.pose.pose.position.x;
+    pose.pose.position.y = odom_msg.pose.pose.position.y;
+    pose.pose.position.z = 0.0;
+    pose.pose.orientation.x = 0.0;
+    pose.pose.orientation.y = 0.0;
+    pose.pose.orientation.z = odom_msg.pose.pose.orientation.z;
+    pose.pose.orientation.w = 1.0;
+    pose.header.stamp = msg->header.stamp;
+    poses_.push_back(pose);
+
+    // Publish nav_msgs based on the odometry measurements
+    nav_msgs::msg::Path path;
+    path.header.stamp = msg->header.stamp;
+    path.header.frame_id = "odom";
+    path.poses = poses_;
+
+    this->nav_pub_->publish(path);
 
     // Broadcast tf transform
     geometry_msgs::msg::TransformStamped t;

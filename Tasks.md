@@ -41,5 +41,6 @@ Task F.3
 Task F.4
 Task F.5
 Task F.6
-
+Task V.1 - Not sure where we are getting the LaserScan data to publish or when to publish the yellow MarkerArray
+Task V.2
 
