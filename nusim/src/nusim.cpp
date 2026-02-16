@@ -51,6 +51,7 @@
 #include <functional>
 #include <vector>
 #include <array>
+#include <random>
 #include "diff_drive.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/string.hpp"
@@ -114,6 +115,9 @@ public:
     this->declare_parameter<double>("track_width", 0.16);
     this->declare_parameter<double>("encoder_ticks_per_rad", 6.28);
 
+    this->declare_parameter<double>("input_noise", 0.0);
+    this->declare_parameter<double>("slip_fraction", 0.0);
+
     encoder_ticks_per_rad = this->get_parameter("encoder_ticks_per_rad").as_double();
     motor_cmd_per_rad_sec = this->get_parameter("motor_cmd_per_rad_sec").as_double();
     wheel_rad = this->get_parameter("wheel_radius").as_double();
@@ -131,8 +135,11 @@ public:
 
     obstacle_x = this->get_parameter("obstacles.x").as_double_array();
     obstacle_y = this->get_parameter("obstacles.y").as_double_array();
-    // Create dynamic broadcaster - red/base_footprint -> nusim/world
 
+    const double slip_fraction = this->get_parameter("slip_fraction").as_double();
+    // Generate uniform random for slip_fraction
+    std::uniform_real_distribution<double> dist{-slip_fraction, slip_fraction};
+    RCLCPP_INFO(this->get_logger(), "Slip fraction is %f", slip_fraction);
 
     // Create buffer
     tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
@@ -225,6 +232,17 @@ private:
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
 
+  // RNG
+  std::mt19937 & get_random()
+ {
+     // static variables inside a function are created once and persist for the remainder of the program
+     static std::random_device rd{}; 
+     static std::mt19937 mt{rd()};
+     // we return a reference to the pseudo-random number genrator object. This is always the
+     // same object every time get_random is called
+     return mt;
+ }
+
   uint64_t timestep_;
   // Diff Drive object
   DiffDrive bot{0.0, 0.0};
@@ -268,6 +286,11 @@ private:
   WheelCoord pos_{0.0, 0.0}; // Initially at zero
   WheelCoord total_pos_{0.0, 0.0};
   Transform2D config_{{0.0, 0.0}, 0.0};
+  double omg_i{}; // Gaussian noise
+  double eta_l{}; // slip fraction for left wheel
+  double eta_r{}; // slip fraction for right wheel
+  double slip_fraction{0.0};
+  std::uniform_real_distribution<double> dist{0.0, 0.0};
 
   /// \brief Called at the simulation rate to advance the simulation state and publish outputs.
   ///
@@ -284,8 +307,12 @@ private:
     msg.data = timestep_++;
     publisher_->publish(msg);
 
-    pos_.right = vel_.right_vel * (1.0 / Hz_);
-    pos_.left = vel_.left_vel * (1.0 / Hz_);
+    // Generate random num between -slip_fraction and slip_fraction
+    eta_l = dist(get_random());
+    eta_r = dist(get_random());
+
+    pos_.right = (vel_.right_vel * (1.0 / Hz_)) * (1 + eta_r);
+    pos_.left = (vel_.left_vel * (1.0 / Hz_)) * (1 + eta_l);
     total_pos_.right += pos_.right;
     total_pos_.left += pos_.left;
 
@@ -487,8 +514,18 @@ private:
     int right_vel_mcu = std::clamp(msg->right_velocity, -265, 265);
     int left_vel_mcu = std::clamp(msg->left_velocity, -265, 265);
 
-    vel_.right_vel = right_vel_mcu * motor_cmd_per_rad_sec;  // Now rad/sec for velocity
-    vel_.left_vel = left_vel_mcu * motor_cmd_per_rad_sec;
+    // Input noise
+    std::normal_distribution<> d(0.0, this->get_parameter("input_noise").as_double());
+    if ((right_vel_mcu == 0) && (left_vel_mcu == 0))
+    {
+      omg_i = 0.0;
+    }
+    else {
+      omg_i = d(get_random());
+    }
+
+    vel_.right_vel = (right_vel_mcu * motor_cmd_per_rad_sec) + omg_i;  // Now rad/sec for velocity
+    vel_.left_vel = (left_vel_mcu * motor_cmd_per_rad_sec) + omg_i;
   }
 
 };

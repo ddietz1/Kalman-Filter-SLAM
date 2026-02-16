@@ -12,6 +12,8 @@
     <param name="x0" value="0.0"/>
     <param name="y0" value="0.0"/>
     <param name="theta0" value="0.0"/>
+    <param name="input_noise" value="0.1"/>
+    <param name="slip_fraction" value="0.1"/>
     <remap from="joint_states" to="red/joint_states"/>
   </node>
   <node pkg="rviz2" exec="rviz2" output="screen" args="-d $(find-pkg-share nusim)/config/nusim.rviz"/>
