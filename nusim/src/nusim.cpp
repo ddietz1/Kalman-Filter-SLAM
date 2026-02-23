@@ -107,9 +107,9 @@ public:
 
     this->declare_parameter<double>("obstacles.r", 0.1);
     this->declare_parameter<double>("obstacles.z", 0.25);
-    this->declare_parameter<std::vector<double>>("obstacles.x", std::vector<double>{1.0, 2.0, 3.0});
+    this->declare_parameter<std::vector<double>>("obstacles.x", std::vector<double>{0.5, 2.0, 3.0});
     this->declare_parameter<std::vector<double>>("obstacles.y",
-      std::vector<double>{-1.0, 2.0, -3.0});
+      std::vector<double>{-0.5, 2.0, -3.0});
     this->declare_parameter<double>("motor_cmd_per_rad_sec", 0.024);
     this->declare_parameter<double>("wheel_radius", 0.033);
     this->declare_parameter<double>("track_width", 0.16);
@@ -117,6 +117,17 @@ public:
 
     this->declare_parameter<double>("input_noise", 0.0);
     this->declare_parameter<double>("slip_fraction", 0.0);
+    this->declare_parameter<double>("basic_sensor_variance", 0.0);
+    this->declare_parameter<double>("collision_radius", 0.5);
+
+    // LIDAR parameters
+    this->declare_parameter<double>("max_range", 3.5); // 3500 mms
+    this->declare_parameter<double>("min_range", 0.12); //120 mms
+    this->declare_parameter<int>("angle_increment", 1); // 1 degree
+    this->declare_parameter<int>("sampling_rate", 1800); // 1.8 kHz
+    this->declare_parameter<double>("resolution", 1.0); /// \todo Need to check this
+    this->declare_parameter<double>("noise_level", 0.0); /// \todo IDK
+    
 
     encoder_ticks_per_rad = this->get_parameter("encoder_ticks_per_rad").as_double();
     motor_cmd_per_rad_sec = this->get_parameter("motor_cmd_per_rad_sec").as_double();
@@ -136,9 +147,16 @@ public:
     obstacle_x = this->get_parameter("obstacles.x").as_double_array();
     obstacle_y = this->get_parameter("obstacles.y").as_double_array();
 
+    for (size_t i = 0; i < obstacle_x.size(); ++i)
+    {
+        RCLCPP_INFO(this->get_logger(), "obstacle_x[%zu] = %f", i, obstacle_x[i]);
+    }
+
     const double slip_fraction = this->get_parameter("slip_fraction").as_double();
-    // Generate uniform random for slip_fraction
+
+    // Generate uniform random for slip_fraction and sensor variance
     std::uniform_real_distribution<double> dist{-slip_fraction, slip_fraction};
+
     RCLCPP_INFO(this->get_logger(), "Slip fraction is %f", slip_fraction);
 
     // Create buffer
@@ -147,7 +165,6 @@ public:
         // Create broadcaster
     tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 
-        // Create publishers
     // Citation [2]
     rclcpp::QoS qos(10);
     qos.transient_local();
@@ -155,6 +172,9 @@ public:
 
     // Create Publishers
     marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_walls", qos);
+
+    fake_marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("/fake_sensor", qos);
+
     obs_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_obstacles",
       qos);
 
@@ -183,6 +203,7 @@ public:
     // End Citation
     RCLCPP_INFO(this->get_logger(), "Time started");
 
+    // Create Timers
     rate_timer_ = this->create_wall_timer(
             std::chrono::duration_cast<std::chrono::milliseconds>(period),
             std::bind(&nusimulator::timer_callback, this));
@@ -194,6 +215,12 @@ public:
             // End Citation
     );
 
+    fake_marker_timer_ = this->create_wall_timer(
+      200ms,
+      std::bind(&nusimulator::fake_marker_callback, this)
+    );
+
+    // Create Services
     reset_srv_ = this->create_service<std_srvs::srv::Empty>(
             "~/reset_timestep",
             // Citation [1]
@@ -219,14 +246,19 @@ private:
   // Pointers
   rclcpp::TimerBase::SharedPtr rate_timer_;
   rclcpp::TimerBase::SharedPtr broadcast_timer_;
+  rclcpp::TimerBase::SharedPtr fake_marker_timer_;
+
   rclcpp::Service<std_srvs::srv::Empty>::SharedPtr reset_srv_;
+
   rclcpp::Publisher<std_msgs::msg::UInt64>::SharedPtr publisher_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr obs_pub_;
+  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr fake_marker_pub_;
   rclcpp::Publisher<nuturtlebot_msgs::msg::SensorData>::SharedPtr red_sensor_data_pub;
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr nav_pub_;
   rclcpp::Publisher<sensor_msgs::msg::LaserScan>::SharedPtr laser_pub_;
+
   rclcpp::Subscription<nuturtlebot_msgs::msg::WheelCommands>::SharedPtr red_wheel_cmd;
 
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
@@ -268,6 +300,8 @@ private:
   double encoder_ticks_per_rad;
   double wheel_rad;
   double track_width;
+  double collision_rad;
+  bool collided = false;
 
   double arena_length{10.0};
   double arena_width{10.0};
@@ -291,6 +325,19 @@ private:
   double eta_r{}; // slip fraction for right wheel
   double slip_fraction{0.0};
   std::uniform_real_distribution<double> dist{0.0, 0.0};
+  double omg_sensor{0.0};
+
+  /// \brief Called at 5 Hz to publish a MarkerArray of cylindrical obstacles based on where the robot thinks they are
+  void fake_marker_callback()
+  {
+    auto current_time = this->get_clock()->now();
+
+    // Input noise
+    std::normal_distribution<> sensor_dist(0.0, this->get_parameter("basic_sensor_variance").as_double());
+    omg_sensor = sensor_dist(get_random());
+
+    
+  }
 
   /// \brief Called at the simulation rate to advance the simulation state and publish outputs.
   ///
@@ -322,8 +369,6 @@ private:
     data.left_encoder = total_pos_.left * encoder_ticks_per_rad;
     data.right_encoder = total_pos_.right * encoder_ticks_per_rad;
 
-    red_sensor_data_pub->publish(data);
-
     bot.update_config(total_pos_);
 
     // Grab new bot config and update member variables for tf broadcast
@@ -331,6 +376,26 @@ private:
     x0_ = config_.translation().x;
     y0_ = config_.translation().y;
     theta0_ = config_.rotation();
+
+    // Collision detection, loop through obstacle_x and y vectors to check collision
+    collision_rad = this->get_parameter("collision_radius").as_double();
+    for (size_t i = 0; i < obstacle_x.size(); ++i)
+    {
+      double x = obstacle_x[i];
+      double y = obstacle_y[i];
+      double intersect = sqrt((x - x0_)*(x - x0_) + (y - y0_)*(y - y0_));
+      RCLCPP_INFO(this->get_logger(), "Intersection radius is %f", intersect);
+      /// \todo Will need to add object radius here
+      if (intersect < collision_rad)
+      {
+        collided = true;
+        RCLCPP_INFO(this->get_logger(), "Collision Detected");
+        /// \todo Not sure what to do here to publish wheel joint states without moving the bot
+        break;
+      }
+    }
+    /// \todo This makes the blue(odom) bot stop with no wheels spinning while the red does not react
+    red_sensor_data_pub->publish(data);
 
     // Update the path with the new robot pose
     geometry_msgs::msg::PoseStamped pose;
@@ -365,7 +430,6 @@ private:
     joint.velocity = {vel_.right_vel, vel_.left_vel};
 
     this->joint_state_pub_->publish(joint);
-
   }
   /// \brief Service callback to reset the simulator timestep counter.
   ///
@@ -403,7 +467,10 @@ private:
     t.transform.rotation.z = q.z();
     t.transform.rotation.w = q.w();
 
-    tf_broadcaster_->sendTransform(t);
+    if (!collided)
+    {
+      tf_broadcaster_->sendTransform(t);
+    }
   }
   /// \brief Create four walls objects
   /// \param wall_depth
@@ -471,6 +538,7 @@ private:
       // End Citation
       double x = obstacle_x[i];
       double y = obstacle_y[i];
+
       visualization_msgs::msg::Marker marker;
       marker.header.frame_id = "nusim/world";
       marker.header.stamp = this->now();
