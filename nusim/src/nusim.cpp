@@ -128,7 +128,7 @@ public:
     this->declare_parameter<double>("resolution", 1.0); /// \todo Need to check this
     this->declare_parameter<double>("noise_level", 0.0); /// \todo IDK
     
-
+    max_lidar_range_ = this->get_parameter("max_range").as_double();
     encoder_ticks_per_rad = this->get_parameter("encoder_ticks_per_rad").as_double();
     motor_cmd_per_rad_sec = this->get_parameter("motor_cmd_per_rad_sec").as_double();
     wheel_rad = this->get_parameter("wheel_radius").as_double();
@@ -233,6 +233,7 @@ public:
     );
     create_walls();
     create_obstacles();
+    create_fake_obstacles();
 
     // Create Diff Drive Object
     bot = DiffDrive(
@@ -301,6 +302,7 @@ private:
   double wheel_rad;
   double track_width;
   double collision_rad;
+  double max_lidar_range_;
   bool collided = false;
 
   double arena_length{10.0};
@@ -326,19 +328,62 @@ private:
   double slip_fraction{0.0};
   std::uniform_real_distribution<double> dist{0.0, 0.0};
   double omg_sensor{0.0};
+  visualization_msgs::msg::MarkerArray fake_mark_arr;
 
   /// \brief Called at 5 Hz to publish a MarkerArray of cylindrical obstacles based on where the robot thinks they are
   void fake_marker_callback()
   {
-    auto current_time = this->get_clock()->now();
+    fake_mark_arr.markers.clear();
+    // auto current_time = this->get_clock()->now();
 
     // Input noise
     std::normal_distribution<> sensor_dist(0.0, this->get_parameter("basic_sensor_variance").as_double());
     omg_sensor = sensor_dist(get_random());
 
-    
-  }
+    for (size_t i = 0; i < obstacle_x.size(); ++i)
+    {
+      double x = obstacle_x[i] - x0_;
+      double y = obstacle_y[i] - y0_;
 
+      visualization_msgs::msg::Marker marker;
+      marker.header.frame_id = "red/base_footprint";  /// \todo change to red base_footprint
+      marker.ns = "fake_sensor_data";
+      marker.id = static_cast<int>(i);
+      marker.header.stamp = rclcpp::Time(0);
+
+      marker.type = visualization_msgs::msg::Marker::CYLINDER;
+      if (sqrt((x*x) + (y*y)) > max_lidar_range_)
+      {
+        marker.action = visualization_msgs::msg::Marker::DELETE;
+      }
+
+      /// \todo Need transform into the robot frame
+      // Transform to Robot frame
+      const double cos = std::cos(theta0_);
+      const double sin = std::sin(theta0_);
+      double x_robot = cos * x + sin * y;
+      double y_robot = -sin * x + cos * y;
+
+      marker.pose.position.x = x_robot + omg_sensor;
+      marker.pose.position.y = y_robot + omg_sensor;
+      marker.pose.position.z = obstacle_height / 2;
+      marker.pose.orientation.x = 0.0;
+      marker.pose.orientation.y = 0.0;
+      marker.pose.orientation.z = 0.0;
+      marker.pose.orientation.w = 1.0;
+
+      marker.scale.x = obstacle_rad + omg_sensor;
+      marker.scale.y = obstacle_rad + omg_sensor;
+      marker.scale.z = obstacle_height + omg_sensor;
+
+      marker.color.r = 1.0f;
+      marker.color.g = 1.0f;
+      marker.color.b = 0.0f;
+      marker.color.a = 1.0;
+      fake_mark_arr.markers.push_back(marker);
+    }
+    fake_marker_pub_->publish(fake_mark_arr);
+  }
   /// \brief Called at the simulation rate to advance the simulation state and publish outputs.
   ///
   /// This callback:
@@ -384,7 +429,7 @@ private:
       double x = obstacle_x[i];
       double y = obstacle_y[i];
       double intersect = sqrt((x - x0_)*(x - x0_) + (y - y0_)*(y - y0_));
-      RCLCPP_INFO(this->get_logger(), "Intersection radius is %f", intersect);
+      // RCLCPP_INFO(this->get_logger(), "Intersection radius is %f", intersect);
       /// \todo Will need to add object radius here
       if (intersect < collision_rad)
       {
@@ -567,6 +612,44 @@ private:
       obs_arr.markers.push_back(marker);
     }
     obs_pub_->publish(obs_arr);
+  }
+
+  void create_fake_obstacles()
+  {
+    for (size_t i = 0; i < obstacle_x.size(); ++i)
+    {
+      double x = obstacle_x[i];
+      double y = obstacle_y[i];
+
+      visualization_msgs::msg::Marker marker;
+      marker.header.frame_id = "red/base_footprint";
+      marker.header.stamp = rclcpp::Time(0);
+      marker.ns = "fake_sensor_data";
+      marker.id = static_cast<int>(i);
+      marker.type = visualization_msgs::msg::Marker::CYLINDER;
+
+      marker.action = visualization_msgs::msg::Marker::ADD;
+
+      marker.pose.position.x = x;
+      marker.pose.position.y = y;
+      marker.pose.position.z = obstacle_height / 2;
+      marker.pose.orientation.x = 0.0;
+      marker.pose.orientation.y = 0.0;
+      marker.pose.orientation.z = 0.0;
+      marker.pose.orientation.w = 1.0;
+
+      marker.scale.x = obstacle_rad;
+      marker.scale.y = obstacle_rad;
+      marker.scale.z = obstacle_height;
+
+      marker.color.r = 1.0f;
+      marker.color.g = 1.0f;
+      marker.color.b = 0.0f;
+      marker.color.a = 1.0;
+      fake_mark_arr.markers.push_back(marker);
+    }
+    fake_marker_pub_->publish(fake_mark_arr);
+
   }
 
   /// \brief Subscriber callback for commanded wheel velocities for the red robot.
