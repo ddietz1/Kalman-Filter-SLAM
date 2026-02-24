@@ -28,9 +28,8 @@ Task C.6
 Task C.7
 Task C.8
 Task C.9
-Task C.10 - Not sure how to compute the x,y of the fake markers
-Task C.11 - Currently have my odom(blue) bot stopping at obstacles not my ground truth(red)
-
+Task C.10
+Task C.11 - Works, but I cant get out of the collision lol
 Task D.1
 Task D.2
 Task D.3
@@ -45,6 +44,9 @@ Task F.3
 Task F.4
 Task F.5
 Task F.6
-Task V.1 - Not sure where we are getting the LaserScan data to publish or when to publish the yellow MarkerArray
+Task V.1 - Not sure where we are getting the LaserScan data to publish
 Task V.2
+Task V.3 - Not displaying LaserScan msgs yet also idk what a landmark config file is
+Task V.4 - barely
+
 

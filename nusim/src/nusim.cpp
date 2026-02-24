@@ -127,6 +127,8 @@ public:
     this->declare_parameter<int>("sampling_rate", 1800); // 1.8 kHz
     this->declare_parameter<double>("resolution", 1.0); /// \todo Need to check this
     this->declare_parameter<double>("noise_level", 0.0); /// \todo IDK
+
+    this->declare_parameter<bool>("draw_only", false); // Only draw landmarks
     
     max_lidar_range_ = this->get_parameter("max_range").as_double();
     encoder_ticks_per_rad = this->get_parameter("encoder_ticks_per_rad").as_double();
@@ -330,6 +332,11 @@ private:
   double omg_sensor{0.0};
   visualization_msgs::msg::MarkerArray fake_mark_arr;
 
+  // Collision vars
+  bool has_collided_ = false;
+  double collided_x{};  // Stores the last position before a collision
+  double collided_y{};
+
   /// \brief Called at 5 Hz to publish a MarkerArray of cylindrical obstacles based on where the robot thinks they are
   void fake_marker_callback()
   {
@@ -361,8 +368,10 @@ private:
       // Transform to Robot frame
       const double cos = std::cos(theta0_);
       const double sin = std::sin(theta0_);
+      /// \todo BEGIN CITATION AMBER HANDAL
       double x_robot = cos * x + sin * y;
       double y_robot = -sin * x + cos * y;
+      // END CITATION
 
       marker.pose.position.x = x_robot + omg_sensor;
       marker.pose.position.y = y_robot + omg_sensor;
@@ -439,7 +448,6 @@ private:
         break;
       }
     }
-    /// \todo This makes the blue(odom) bot stop with no wheels spinning while the red does not react
     red_sensor_data_pub->publish(data);
 
     // Update the path with the new robot pose
@@ -512,10 +520,23 @@ private:
     t.transform.rotation.z = q.z();
     t.transform.rotation.w = q.w();
 
-    if (!collided)
+    if (collided)
     {
-      tf_broadcaster_->sendTransform(t);
+      if (!has_collided_){
+        collided_x = x0_;
+        collided_y = y0_;
+        tf2::Quaternion q_collide;
+        q_collide.setRPY(0, 0, theta0_);
+        has_collided_ = true;
+      }
+      t.transform.translation.x = collided_x;
+      t.transform.translation.y = collided_y;
+      t.transform.rotation.x = q.x();
+      t.transform.rotation.y = q.y();
+      t.transform.rotation.z = q.z();
+      t.transform.rotation.w = q.w();
     }
+    tf_broadcaster_->sendTransform(t);
   }
   /// \brief Create four walls objects
   /// \param wall_depth

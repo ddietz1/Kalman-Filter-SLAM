@@ -5,18 +5,12 @@ Panels:
     Property Tree Widget:
       Expanded:
         - /Global Options1
-        - /Status1
-        - /BlueRobot1
-        - /GreenRobot1
-        - /PurpleRobot1
-        - /RedRobot1
-        - /TF1
-        - /TF1/Frames1
-        - /MarkerArray1
         - /MarkerArray1/Topic1
         - /MarkerArray1/Namespaces1
-        - /MarkerArray2
         - /MarkerArray2/Topic1
+        - /MarkerArray3
+        - /Path1
+        - /Path1/Status1
       Splitter Ratio: 0.5
     Tree Height: 542
   - Class: rviz_common/Selection
@@ -135,39 +129,6 @@ Visualization Manager:
         Expand Link Details: false
         Expand Tree: false
         Link Tree Style: Links in Alphabetic Order
-        base_footprint:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        base_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        base_scan:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        caster_back_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        imu_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        wheel_left_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        wheel_right_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
       Mass Properties:
         Inertia: false
         Mass: false
@@ -194,39 +155,6 @@ Visualization Manager:
         Expand Link Details: false
         Expand Tree: false
         Link Tree Style: Links in Alphabetic Order
-        base_footprint:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        base_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        base_scan:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        caster_back_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        imu_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-        wheel_left_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        wheel_right_link:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
       Mass Properties:
         Inertia: false
         Mass: false
@@ -315,36 +243,10 @@ Visualization Manager:
           Value: false
         blue/wheel_right_link:
           Value: false
-        green/base_footprint:
-          Value: false
-        green/base_link:
-          Value: false
-        green/base_scan:
-          Value: false
-        green/caster_back_link:
-          Value: false
-        green/imu_link:
-          Value: false
-        green/wheel_left_link:
-          Value: false
-        green/wheel_right_link:
-          Value: false
         nusim/world:
           Value: true
-        purple/base_footprint:
-          Value: false
-        purple/base_link:
-          Value: false
-        purple/base_scan:
-          Value: false
-        purple/caster_back_link:
-          Value: false
-        purple/imu_link:
-          Value: false
-        purple/wheel_left_link:
-          Value: false
-        purple/wheel_right_link:
-          Value: false
+        odom:
+          Value: true
         red/base_footprint:
           Value: false
         red/base_link:
@@ -366,42 +268,19 @@ Visualization Manager:
       Show Names: false
       Tree:
         nusim/world:
-          blue/base_footprint:
-            blue/base_link:
-              blue/base_scan:
-                {}
-              blue/caster_back_link:
-                {}
-              blue/imu_link:
-                {}
-              blue/wheel_left_link:
-                {}
-              blue/wheel_right_link:
-                {}
-          green/base_footprint:
-            green/base_link:
-              green/base_scan:
-                {}
-              green/caster_back_link:
-                {}
-              green/imu_link:
-                {}
-              green/wheel_left_link:
-                {}
-              green/wheel_right_link:
-                {}
-          purple/base_footprint:
-            purple/base_link:
-              purple/base_scan:
-                {}
-              purple/caster_back_link:
-                {}
-              purple/imu_link:
-                {}
-              purple/wheel_left_link:
-                {}
-              purple/wheel_right_link:
-                {}
+          odom:
+            blue/base_footprint:
+              blue/base_link:
+                blue/base_scan:
+                  {}
+                blue/caster_back_link:
+                  {}
+                blue/imu_link:
+                  {}
+                blue/wheel_left_link:
+                  {}
+                blue/wheel_right_link:
+                  {}
           red/base_footprint:
             red/base_link:
               red/base_scan:
@@ -439,6 +318,46 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: /nusim/real_obstacles
+      Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: MarkerArray
+      Namespaces:
+        fake_sensor_data: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /fake_sensor
+      Value: true
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz_default_plugins/Path
+      Color: 224; 27; 36
+      Enabled: true
+      Head Diameter: 0.30000001192092896
+      Head Length: 0.20000000298023224
+      Length: 0.30000001192092896
+      Line Style: Lines
+      Line Width: 0.029999999329447746
+      Name: Path
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Radius: 0.029999999329447746
+      Shaft Diameter: 0.10000000149011612
+      Shaft Length: 0.10000000149011612
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /nav_msgs
       Value: true
   Enabled: true
   Global Options:
@@ -486,7 +405,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 12.808708190917969
+      Distance: 3.8937630653381348
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -501,10 +420,10 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.72039794921875
+      Pitch: 0.5953980684280396
       Target Frame: <Fixed Frame>
       Value: Orbit (rviz)
-      Yaw: 0.16039793193340302
+      Yaw: 6.06857967376709
     Saved: ~
 Window Geometry:
   Displays:
@@ -522,5 +441,5 @@ Window Geometry:
   Views:
     collapsed: false
   Width: 1200
-  X: 1107
-  Y: 464
+  X: 981
+  Y: 1543
