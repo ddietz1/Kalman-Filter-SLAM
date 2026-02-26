@@ -44,7 +44,7 @@ Task F.3
 Task F.4
 Task F.5
 Task F.6
-Task V.1 - Not sure where we are getting the LaserScan data to publish
+Task V.1 - Not sure where we are getting the LaserScan data to publish, tell the base_footprint to move tangent to the circle until it escapes the obstacle.
 Task V.2
 Task V.3 - Not displaying LaserScan msgs yet also idk what a landmark config file is
 Task V.4 - barely

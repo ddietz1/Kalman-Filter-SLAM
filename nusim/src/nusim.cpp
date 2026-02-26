@@ -120,7 +120,7 @@ public:
     this->declare_parameter<double>("basic_sensor_variance", 0.0);
     this->declare_parameter<double>("collision_radius", 0.5);
 
-    // LIDAR parameters
+    // LIDAR declare parameters
     this->declare_parameter<double>("max_range", 3.5); // 3500 mms
     this->declare_parameter<double>("min_range", 0.12); //120 mms
     this->declare_parameter<int>("angle_increment", 1); // 1 degree
@@ -130,7 +130,7 @@ public:
 
     this->declare_parameter<bool>("draw_only", false); // Only draw landmarks
     
-    max_lidar_range_ = this->get_parameter("max_range").as_double();
+    
     encoder_ticks_per_rad = this->get_parameter("encoder_ticks_per_rad").as_double();
     motor_cmd_per_rad_sec = this->get_parameter("motor_cmd_per_rad_sec").as_double();
     wheel_rad = this->get_parameter("wheel_radius").as_double();
@@ -148,6 +148,15 @@ public:
 
     obstacle_x = this->get_parameter("obstacles.x").as_double_array();
     obstacle_y = this->get_parameter("obstacles.y").as_double_array();
+    collision_rad_ = this->get_parameter("collision_radius").as_double();
+
+    // LIDAR get parameters
+    max_lidar_range_ = this->get_parameter("max_range").as_double();
+    min_lidar_range_ = this->get_parameter("min_range").as_double();
+    angle_increment_ = this->get_parameter("angle_increment").as_int();
+    sampling_rate_ = this->get_parameter("sampling_rate").as_int();
+    resolution_ = this->get_parameter("resolution").as_double();
+    noise_level_ = this->get_parameter("noise_level").as_double();
 
     for (size_t i = 0; i < obstacle_x.size(); ++i)
     {
@@ -222,6 +231,11 @@ public:
       std::bind(&nusimulator::fake_marker_callback, this)
     );
 
+    laser_timer_ = this->create_wall_timer(
+      200ms,
+      std::bind(&nusimulator::laserScan_callback, this)
+    );
+
     // Create Services
     reset_srv_ = this->create_service<std_srvs::srv::Empty>(
             "~/reset_timestep",
@@ -250,6 +264,7 @@ private:
   rclcpp::TimerBase::SharedPtr rate_timer_;
   rclcpp::TimerBase::SharedPtr broadcast_timer_;
   rclcpp::TimerBase::SharedPtr fake_marker_timer_;
+  rclcpp::TimerBase::SharedPtr laser_timer_;
 
   rclcpp::Service<std_srvs::srv::Empty>::SharedPtr reset_srv_;
 
@@ -304,7 +319,6 @@ private:
   double wheel_rad;
   double track_width;
   double collision_rad;
-  double max_lidar_range_;
   bool collided = false;
 
   double arena_length{10.0};
@@ -316,6 +330,15 @@ private:
 
   double obstacle_rad{0.1};
   double obstacle_height{0.25};
+  double collision_rad_{};
+
+  // LIDAR vars
+  double max_lidar_range_{};
+  double min_lidar_range_{};
+  int angle_increment_{};
+  int sampling_rate_{};
+  double resolution_{};
+  double noise_level_{};
 
   // Variables
   std::vector<double> obstacle_x;
@@ -336,6 +359,58 @@ private:
   bool has_collided_ = false;
   double collided_x{};  // Stores the last position before a collision
   double collided_y{};
+
+  /// \brief Called at 5 Hz to publish LaserScan messages of simulated lidar data
+  void laserScan_callback()
+  {
+    // header
+    auto current_time = this->get_clock()->now();
+    // initialize LaserScan
+    sensor_msgs::msg::LaserScan scanData;
+    std::vector<float> ranges;
+    /// \todo For loop through 360 / angle_increment
+    for (int i = 0; i < 360 / angle_increment_; i++)
+    {
+      auto hit = false;
+      auto angle = theta0_ + (static_cast<double>(i)*angle_increment_); // angle in the robot frame
+      auto laser_vec_x = (max_lidar_range_ * std::cos(angle)) - min_lidar_range_;
+      auto laser_vec_y = (max_lidar_range_ * std::sin(angle)) - min_lidar_range_;
+      /// \todo step through the vector
+      auto dx = laser_vec_x / (max_lidar_range_ - min_lidar_range_);
+      auto dy = laser_vec_y / (max_lidar_range_ - min_lidar_range_);
+      for (int k = 0; k < 101; k++)
+      {
+        auto x = x0_ + (dx * k);
+        auto y = y0_ + (dy * k);
+        /// \todo check if obstacles are hit
+        // Loop through obstacles
+        for (size_t j = 0; j < obstacle_x.size(); ++j)
+        {
+          auto obs_x = obstacle_x[j] - x0_;
+          auto obs_y = obstacle_y[j] - y0_;
+          if (((x - obs_x)*(x - obs_x) + (y - obs_y)*(y - obs_y)) <= (obstacle_rad*obstacle_rad))
+          {
+            ranges.push_back((max_lidar_range_*(static_cast<double>(k) / 100.0)));
+            hit = true;
+            break; // Dont keep moving through the obstacles
+          }
+        }
+        if (hit) {break;}
+        else {ranges.push_back(max_lidar_range_);}
+      }
+    }
+    scanData.header.stamp = current_time;
+    scanData.header.frame_id = "nusim/world";
+    scanData.angle_min = 0;
+    scanData.angle_max = 359;
+    scanData.angle_increment = angle_increment_;
+    scanData.time_increment = 0.2f / 360;
+    scanData.scan_time = 0.2f;
+    scanData.range_min = min_lidar_range_;
+    scanData.range_max = max_lidar_range_;
+    scanData.ranges = ranges;
+    laser_pub_->publish(scanData);
+  }
 
   /// \brief Called at 5 Hz to publish a MarkerArray of cylindrical obstacles based on where the robot thinks they are
   void fake_marker_callback()
@@ -432,16 +507,20 @@ private:
     theta0_ = config_.rotation();
 
     // Collision detection, loop through obstacle_x and y vectors to check collision
-    collision_rad = this->get_parameter("collision_radius").as_double();
     for (size_t i = 0; i < obstacle_x.size(); ++i)
     {
       double x = obstacle_x[i];
       double y = obstacle_y[i];
+      // Dist between obstacle and object center
       double intersect = sqrt((x - x0_)*(x - x0_) + (y - y0_)*(y - y0_));
       // RCLCPP_INFO(this->get_logger(), "Intersection radius is %f", intersect);
       /// \todo Will need to add object radius here
-      if (intersect < collision_rad)
+      if (intersect <= (collision_rad + obstacle_rad))
       {
+        // Compute the line between the robot center and the obstacle center, intersect
+        // Move the robot's center along this line so that the collision circles are tangent
+        // Update x0_ and y0_
+        
         collided = true;
         RCLCPP_INFO(this->get_logger(), "Collision Detected");
         /// \todo Not sure what to do here to publish wheel joint states without moving the bot
