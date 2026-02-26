@@ -119,6 +119,7 @@ public:
     this->declare_parameter<double>("slip_fraction", 0.0);
     this->declare_parameter<double>("basic_sensor_variance", 0.0);
     this->declare_parameter<double>("collision_radius", 0.5);
+    this->declare_parameter<double>("base_footprint_offset", -0.064);
 
     // LIDAR declare parameters
     this->declare_parameter<double>("max_range", 3.5); // 3500 mms
@@ -139,6 +140,7 @@ public:
     x0_ = this->get_parameter("x0").as_double();
     y0_ = this->get_parameter("y0").as_double();
     theta0_ = this->get_parameter("theta0").as_double();
+    base_footprint_offset_ = this->get_parameter("base_footprint_offset").as_double();
 
     arena_length = this->get_parameter("arena_x_length").as_double();
     arena_width = this->get_parameter("arena_y_length").as_double();
@@ -331,6 +333,7 @@ private:
   double obstacle_rad{0.1};
   double obstacle_height{0.25};
   double collision_rad_{};
+  double base_footprint_offset_{};
 
   // LIDAR vars
   double max_lidar_range_{};
@@ -515,14 +518,21 @@ private:
       double intersect = sqrt((x - x0_)*(x - x0_) + (y - y0_)*(y - y0_));
       // RCLCPP_INFO(this->get_logger(), "Intersection radius is %f", intersect);
       /// \todo Will need to add object radius here
-      if (intersect <= (collision_rad + obstacle_rad))
+      auto dist = (obstacle_rad + (collision_rad + base_footprint_offset_));
+      if (intersect < dist)
       {
         // Compute the line between the robot center and the obstacle center, intersect
         // Move the robot's center along this line so that the collision circles are tangent
         // Update x0_ and y0_
-        
+        auto dx = x - x0_;
+        auto dy = y - y0_;
+        auto nx = dx / intersect;
+        auto ny = dy / intersect;
+        x0_ = x - nx * dist;
+        y0_ = y - ny * dist;
+        Transform2D t = {{x0_, y0_}, theta0_};
+        bot.force_config(t);
         collided = true;
-        RCLCPP_INFO(this->get_logger(), "Collision Detected");
         /// \todo Not sure what to do here to publish wheel joint states without moving the bot
         break;
       }
@@ -557,6 +567,7 @@ private:
     // Names
     joint.name.push_back("wheel_right_joint");
     joint.name.push_back("wheel_left_joint");
+    
 
     joint.position = {total_pos_.right, total_pos_.left};
     joint.velocity = {vel_.right_vel, vel_.left_vel};
@@ -599,22 +610,6 @@ private:
     t.transform.rotation.z = q.z();
     t.transform.rotation.w = q.w();
 
-    if (collided)
-    {
-      if (!has_collided_){
-        collided_x = x0_;
-        collided_y = y0_;
-        tf2::Quaternion q_collide;
-        q_collide.setRPY(0, 0, theta0_);
-        has_collided_ = true;
-      }
-      t.transform.translation.x = collided_x;
-      t.transform.translation.y = collided_y;
-      t.transform.rotation.x = q.x();
-      t.transform.rotation.y = q.y();
-      t.transform.rotation.z = q.z();
-      t.transform.rotation.w = q.w();
-    }
     tf_broadcaster_->sendTransform(t);
   }
   /// \brief Create four walls objects
