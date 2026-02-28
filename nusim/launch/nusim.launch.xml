@@ -2,6 +2,12 @@
   <arg name="config_file" default="$(find-pkg-share nusim)/config/basic_world.yaml"/>
   <arg name="nusim_name" default="nusim"/>
   <arg name="draw_only" default="false"/>
+  <arg name="rviz_config" default="nusim">
+    <choice value="nusim"/>
+    <choice value="nusim_sim_odom"/>
+    <choice value="nusim_real_odom"/>
+    <choice value="nusim_sim_SLAM"/>
+  </arg>
   <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml">
     <arg name="use_rviz" value="false"/>
     <arg name="color" value="red"/>
@@ -18,5 +24,17 @@
     <param name="slip_fraction" value="0.1"/>
     <remap from="joint_states" to="red/joint_states"/>
   </node>
-  <node pkg="rviz2" exec="rviz2" output="screen" args="-d $(find-pkg-share nusim)/config/nusim.rviz"/>
+  <node
+    pkg="rviz2"
+    exec="rviz2"
+    output="screen"
+    args="-d $(find-pkg-share nusim)/config/$(var rviz_config).rviz">
+  </node>
+  <!-- <node
+    if="$(eval '\'$(var rviz_config)\' == \'nusim_sim_odom\'')"
+    pkg="rviz2"
+    exec="rviz2"
+    output="screen"
+    args="-d $(find-pkg-share nusim)/config/nusim_sim_odom.rviz">
+  </node> -->
 </launch>

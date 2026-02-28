@@ -127,7 +127,7 @@ public:
     this->declare_parameter<int>("angle_increment", 1); // 1 degree
     this->declare_parameter<int>("sampling_rate", 1800); // 1.8 kHz
     this->declare_parameter<double>("resolution", 1.0); /// \todo Need to check this
-    this->declare_parameter<double>("noise_level", 0.0); /// \todo IDK
+    this->declare_parameter<double>("noise_level", 0.05);
 
     this->declare_parameter<bool>("draw_only", false); // Only draw landmarks
     
@@ -165,13 +165,9 @@ public:
         RCLCPP_INFO(this->get_logger(), "obstacle_x[%zu] = %f", i, obstacle_x[i]);
     }
 
-    const double slip_fraction = this->get_parameter("slip_fraction").as_double();
+    slip_fraction = this->get_parameter("slip_fraction").as_double();
 
-    // Generate uniform random for slip_fraction and sensor variance
-    std::uniform_real_distribution<double> dist{-slip_fraction, slip_fraction};
-
-    RCLCPP_INFO(this->get_logger(), "Slip fraction is %f", slip_fraction);
-
+    slip_dist = std::uniform_real_distribution<double>{-slip_fraction, slip_fraction};
     // Create buffer
     tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
 
@@ -349,12 +345,17 @@ private:
   Wheel_vel vel_{0.0, 0.0}; // Initially at rest
   WheelCoord pos_{0.0, 0.0}; // Initially at zero
   WheelCoord total_pos_{0.0, 0.0};
+  WheelCoord encoder_pos_{0.0, 0.0};
   Transform2D config_{{0.0, 0.0}, 0.0};
   double omg_i{}; // Gaussian noise
   double eta_l{}; // slip fraction for left wheel
   double eta_r{}; // slip fraction for right wheel
   double slip_fraction{0.0};
-  std::uniform_real_distribution<double> dist{0.0, 0.0};
+  // Generate uniform random for slip_fraction and sensor variance
+  std::uniform_real_distribution<double> slip_dist{0.0, 0.0};
+
+  // RCLCPP_INFO(this->get_logger(), "Slip fraction is %f", slip_fraction);
+  // std::uniform_real_distribution<double> slip_dist{};
   double omg_sensor{0.0};
   visualization_msgs::msg::MarkerArray fake_mark_arr;
 
@@ -372,16 +373,18 @@ private:
     sensor_msgs::msg::LaserScan scanData;
     std::vector<float> ranges;
     /// \todo For loop through 360 / angle_increment
+    double total_vector = max_lidar_range_ - min_lidar_range_;
+    double distance = 0.0;
     for (int i = 0; i < 360 / angle_increment_; i++)
     {
       auto hit = false;
-      auto angle = theta0_ + (static_cast<double>(i)*angle_increment_); // angle in the robot frame
-      auto laser_vec_x = (max_lidar_range_ * std::cos(angle)) - min_lidar_range_;
-      auto laser_vec_y = (max_lidar_range_ * std::sin(angle)) - min_lidar_range_;
+      auto angle = theta0_ + (static_cast<double>(i) * angle_increment_ * M_PI / 180.0); // angle in the robot frame
+      auto laser_vec_x = total_vector * std::cos(angle);
+      auto laser_vec_y = total_vector * std::sin(angle);
       /// \todo step through the vector
-      auto dx = laser_vec_x / (max_lidar_range_ - min_lidar_range_);
-      auto dy = laser_vec_y / (max_lidar_range_ - min_lidar_range_);
-      for (int k = 0; k < 101; k++)
+      auto dx = laser_vec_x / total_vector;
+      auto dy = laser_vec_y / total_vector;
+      for (double k = 0.0; k < total_vector; k += (total_vector / 101))
       {
         auto x = x0_ + (dx * k);
         auto y = y0_ + (dy * k);
@@ -389,25 +392,28 @@ private:
         // Loop through obstacles
         for (size_t j = 0; j < obstacle_x.size(); ++j)
         {
-          auto obs_x = obstacle_x[j] - x0_;
-          auto obs_y = obstacle_y[j] - y0_;
+          // Recall the obstacles are in world frame
+          auto obs_x = obstacle_x[j];
+          auto obs_y = obstacle_y[j];
           if (((x - obs_x)*(x - obs_x) + (y - obs_y)*(y - obs_y)) <= (obstacle_rad*obstacle_rad))
           {
-            ranges.push_back((max_lidar_range_*(static_cast<double>(k) / 100.0)));
+            distance = sqrt(((x - x0_)*(x - x0_)) + ((y - y0_)*(y - y0_)));
             hit = true;
             break; // Dont keep moving through the obstacles
           }
         }
-        if (hit) {break;}
-        else {ranges.push_back(max_lidar_range_);}
+        if (hit) {
+          break;
+        }
       }
+      ranges.push_back(distance);
     }
     scanData.header.stamp = current_time;
-    scanData.header.frame_id = "nusim/world";
-    scanData.angle_min = 0;
-    scanData.angle_max = 359;
-    scanData.angle_increment = angle_increment_;
-    scanData.time_increment = 0.2f / 360;
+    scanData.header.frame_id = "red/base_footprint";
+    scanData.angle_min = 0.0;
+    scanData.angle_max = 2.0 * M_PI;
+    scanData.angle_increment = (2 * M_PI) / (360.0 / angle_increment_);
+    scanData.time_increment = (1.0f / sampling_rate_);
     scanData.scan_time = 0.2f;
     scanData.range_min = min_lidar_range_;
     scanData.range_max = max_lidar_range_;
@@ -487,9 +493,14 @@ private:
     publisher_->publish(msg);
 
     // Generate random num between -slip_fraction and slip_fraction
-    eta_l = dist(get_random());
-    eta_r = dist(get_random());
+    eta_l = slip_dist(get_random());
+    eta_r = slip_dist(get_random());
+    RCLCPP_INFO(this->get_logger(), "error r is:%f", eta_r);
 
+    // Compute position for pure encoder reading
+    encoder_pos_.right += vel_.right_vel * (1.0 / Hz_);
+    encoder_pos_.left += vel_.left_vel * (1.0 / Hz_);
+    // Compute actual position with slip
     pos_.right = (vel_.right_vel * (1.0 / Hz_)) * (1 + eta_r);
     pos_.left = (vel_.left_vel * (1.0 / Hz_)) * (1 + eta_l);
     total_pos_.right += pos_.right;
@@ -498,8 +509,8 @@ private:
     // Convert to SensorData
     nuturtlebot_msgs::msg::SensorData data;
     data.stamp = current_time;
-    data.left_encoder = total_pos_.left * encoder_ticks_per_rad;
-    data.right_encoder = total_pos_.right * encoder_ticks_per_rad;
+    data.left_encoder = encoder_pos_.left * encoder_ticks_per_rad;
+    data.right_encoder = encoder_pos_.right * encoder_ticks_per_rad;
 
     bot.update_config(total_pos_);
 

@@ -8,7 +8,7 @@
     <!-- END CITATION -->
   </arg>
 
-  <arg name="robot" default="true" description="Controls if the robot is run on simulator or turtlebot3">
+  <arg name="robot" default="nusim" description="Controls if the robot is run on simulator or turtlebot3">
     <choice value="nusim"/>
     <choice value="localhost"/>
     <choice value="none"/>
@@ -36,6 +36,7 @@
   <!-- Start nuturtle_control, odometry, and nusim-->
     <include file="$(find-pkg-share nusim)/launch/nusim.launch.xml">
       <arg name="use_rviz" value="true"/>
+      <arg name="rviz_config" value="nusim_sim_odom"/>
     </include>
     <node pkg="nuturtle_control" exec="turtle_control" name="turtle_control">
       <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
@@ -99,6 +100,7 @@
       <arg name="use_rviz" value="true"/>
       <arg name="draw_only" value="true"/>
       <arg name="nusim_name" value="nuwalls"/>
+      <arg name="rviz_config" value="nusim_real_odom"/>
     </include>
   </group>
 
@@ -118,6 +120,7 @@
       <arg name="use_rviz" value="true"/>
       <arg name="draw_only" value="true"/>
       <arg name="nusim_name" value="nuwalls"/>
+      <arg name="rviz_config" value="nusim_real_odom"/>
     </include>
   </group>
 </launch>
