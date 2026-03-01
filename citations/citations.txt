@@ -11,3 +11,4 @@ HW 2
 [9] Theo Coulson
 [10] Youtube-Detailed and Correct Derivation of Kinematics Equations of Differential Drive Mobile Robot. Used on 1/28/26. https://www.youtube.com/watch?v=YxuJFQZh94Q. Used for better understanding of diff drive kinematics and equations.
 [11] Claude. Anthropic. Used on 2/26/2026. Transcript is in https://claude.ai/share/af245087-658e-4099-b40c-10a901c20566 Context: Used for debugging collision detection and tf tree issues.
+[12] ChatGPT. OpenAI. Used on 3/1/2026. Transcript is in https://chatgpt.com/share/69a49ffc-675c-8002-bee1-8de8bb14525a Context: Used for A matrix constuction in the EKF predict step.

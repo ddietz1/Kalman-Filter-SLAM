@@ -8,9 +8,63 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(Armadillo REQUIRED)
-# uncomment the following section in order to fill in
-# further dependencies manually.
-# find_package(<dependency> REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(std_srvs REQUIRED)
+find_package(visualization_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(tf2_geometry_msgs REQUIRED)
+find_package(turtlelib REQUIRED)
+find_package(nuturtlebot_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+
+add_executable(nuslam src/slam.cpp)
+
+# target_link_libraries(nuslam
+#   ${ARMADILLO_LIBRARIES}
+# )
+
+target_link_libraries(
+  nuslam PUBLIC rclcpp::rclcpp ${std_msgs_TARGETS}
+  ${ARMADILLO_LIBRARIES}
+  ${std_srvs_TARGETS}
+  ${visualization_msgs_TARGETS}
+  ${geometry_msgs_TARGETS}
+  ${tf2_TARGETS}
+  ${tf2_ros_TARGETS}
+  ${tf2_geometry_msgs_TARGETS}
+  ${nuturtlebot_msgs_TARGETS}
+  ${nav_msgs_TARGETS}
+  # Armadillo::Armadillo
+  turtlelib::turtlelib
+)
+
+target_include_directories(nuslam PUBLIC
+  ${ARMADILLO_INCLUDE_DIRS}
+)
+
+install(TARGETS nuslam DESTINATION lib/${PROJECT_NAME})
+
+install(DIRECTORY launch
+  DESTINATION share/${PROJECT_NAME}
+)
+install(DIRECTORY config
+  DESTINATION share/${PROJECT_NAME}
+)
+
+# build the documentation
+if(${DOXYGEN_FOUND} AND ${BUILD_DOCS})
+    # Turn the README.md into the homepage of the doxygen docs
+    set(DOXYGEN_USE_MDFILE_AS_MAINPAGE README.md)
+
+    # Tell Doxygen where to find the documentation
+    doxygen_add_docs(doxygen include/ src/ README.md ALL)
+
+    # The documentation will be in the build/html directory
+    # The main page is build/html/index.html
+endif()
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

@@ -495,7 +495,7 @@ private:
     // Generate random num between -slip_fraction and slip_fraction
     eta_l = slip_dist(get_random());
     eta_r = slip_dist(get_random());
-    RCLCPP_INFO(this->get_logger(), "error r is:%f", eta_r);
+    // RCLCPP_INFO(this->get_logger(), "error r is:%f", eta_r);
 
     // Compute position for pure encoder reading
     encoder_pos_.right += vel_.right_vel * (1.0 / Hz_);

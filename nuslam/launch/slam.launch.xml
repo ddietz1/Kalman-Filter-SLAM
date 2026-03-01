@@ -31,4 +31,8 @@
       <arg name="use_jsp" value="false"/>
       <arg name="color" value="blue"/>
     </include>
+
+    <node pkg="nuslam" exec="nuslam" name="slam">
+      <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
+    </node>
 </launch>
