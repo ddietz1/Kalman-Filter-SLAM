@@ -13,3 +13,5 @@ HW 2
 [11] Claude. Anthropic. Used on 2/26/2026. Transcript is in https://claude.ai/share/af245087-658e-4099-b40c-10a901c20566 Context: Used for debugging collision detection and tf tree issues.
 [12] ChatGPT. OpenAI. Used on 3/1/2026. Transcript is in https://chatgpt.com/share/69a49ffc-675c-8002-bee1-8de8bb14525a Context: Used for A matrix constuction in the EKF predict step.
 [13] Automaticaddison.com. Used on 3/1/2026. Website URL is https://automaticaddison.com/extended-kalman-filter-ekf-with-python-code-example/ Context: Used for better understanding of Matrices(specifically the H measurement matrix)
+[14] Kyuwon Weon. Context: Assistance with Matrix H for EKF.
+[15] Daniel Augustine. Context: Assitance with a different approach to calculating covariance matrix.

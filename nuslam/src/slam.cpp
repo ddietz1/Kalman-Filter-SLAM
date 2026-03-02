@@ -266,7 +266,7 @@ private:
     auto dist = sqrt(dist_squared);
     arma::vec z = {r, phi};
     arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
-    // CITATION Kyuwon Weon
+    // CITATION [14]
     H_mat(0, 0) = -dx / dist;
     H_mat(0, 1) = -dy / dist;
     H_mat(0, 2) = 0.0;
@@ -290,7 +290,7 @@ private:
     robot_state_ += K_gain * innovation;
     robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
 
-    /// \todo Citation Daniel Augustine
+    /// Citation [15]
     arma::mat I = arma::eye(state_size, state_size);
     arma::mat IKH = I - K_gain * H_mat;
     P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
