@@ -41,7 +41,7 @@ public:
   {
     // Specify parameters
     this->declare_parameter<double>("rate", 100.0);
-    
+
     this->declare_parameter<int>("num_landmarks", 3);
     this->declare_parameter<double>("obstacles.r", 0.1);
     this->declare_parameter<double>("obstacles.z", 0.25);
@@ -71,8 +71,7 @@ public:
     try {
       wheel_rad_ = this->get_parameter("wheel_radius").as_double();
       track_width_ = this->get_parameter("track_width").as_double();
-    }
-    catch (const rclcpp::exceptions::ParameterUninitializedException & e) {
+    } catch (const rclcpp::exceptions::ParameterUninitializedException & e) {
       RCLCPP_ERROR(this->get_logger(), "%s", e.what());
       rclcpp::shutdown();
       throw;
@@ -82,12 +81,13 @@ public:
     Q_val = this->get_parameter("Q").as_double();
     R_val = this->get_parameter("R").as_double();
 
-    
+
     // Create publishers
 
     slam_path_pub_ = this->create_publisher<nav_msgs::msg::Path>("slam/path", 10);
 
-    landmark_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("slam/landmarks", 10);
+    landmark_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("slam/landmarks",
+      10);
 
     odom_pub = this->create_publisher<nav_msgs::msg::Odometry>("slam/odom", 10);
     // Create subscribers
@@ -116,7 +116,7 @@ public:
 
     auto period = std::chrono::duration<double>(1.0 / Hz_);
 
-    rate_timer_ =this->create_wall_timer(
+    rate_timer_ = this->create_wall_timer(
             std::chrono::duration_cast<std::chrono::milliseconds>(period),
             std::bind(&nuslam::timer_callback, this));
 
@@ -124,12 +124,12 @@ public:
     state_size = 3 + 2 * num_landmarks; // 2 for x and y
     robot_state_ = arma::zeros(state_size);
     P_mat_ = arma::zeros(state_size, state_size);
-    P_mat_.submat(3, 3, state_size-1, state_size-1) = 
-        arma::eye(2*num_landmarks, 2*num_landmarks) * 1e6; // Initialize P_mat with large values to avoid singularity
+    P_mat_.submat(3, 3, state_size - 1, state_size - 1) =
+      arma::eye(2 * num_landmarks, 2 * num_landmarks) * 1e6; // Initialize P_mat with large values to avoid singularity
 
     // Create 3x3 ID matrix for Q
     Q_ = arma::eye(state_size, state_size) * Q_val;
-    Q_.submat(3, 3, state_size-1, state_size-1).zeros();
+    Q_.submat(3, 3, state_size - 1, state_size - 1).zeros();
 
     // Create 2x2 ID matrix for R
     R_ = arma::eye(2, 2) * R_val;
@@ -182,7 +182,7 @@ private:
   arma::mat R_;
 
   // Prediction variables
-  
+
 
   // Intialize state vector and matrices
   arma::vec robot_state_;
@@ -210,37 +210,32 @@ private:
     bool zero_angle = false;
 
     // Check if the Twist is zero
-    if (almost_equal(tw.x, 0.0) && almost_equal(tw.omega, 0.0))
-    {
-        return;
+    if (almost_equal(tw.x, 0.0) && almost_equal(tw.omega, 0.0)) {
+      return;
     }
     // Check if new theta is zero
-    if (almost_equal(tw.omega, 0.0))
-    {
-        zero_angle = true;
+    if (almost_equal(tw.omega, 0.0)) {
+      zero_angle = true;
     }
 
     // Create linear A matrix
     arma::mat A_mat = arma::eye(state_size, state_size);
-    if (zero_angle)
-    {
-        A_mat(0, 2) = -tw.x * std::cos(robot_state_[2]);
-        A_mat(1, 2) =  tw.x * std::sin(robot_state_[2]);
-        robot_state_[0] += tw.x * std::cos(robot_state_[2]);
-        robot_state_[1] += tw.x * std::sin(robot_state_[2]);
-    }
-    else
-    {
+    if (zero_angle) {
+      A_mat(0, 2) = -tw.x * std::cos(robot_state_[2]);
+      A_mat(1, 2) = tw.x * std::sin(robot_state_[2]);
+      robot_state_[0] += tw.x * std::cos(robot_state_[2]);
+      robot_state_[1] += tw.x * std::sin(robot_state_[2]);
+    } else {
         // Begin Citation [12]
-        auto theta_new = robot_state_[2] + tw.omega;
-        auto Rad = tw.x / tw.omega;
-        A_mat(0, 2) = Rad * (std::cos(theta_new) - std::cos(robot_state_[2]));
-        A_mat(1, 2) = Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
+      auto theta_new = robot_state_[2] + tw.omega;
+      auto Rad = tw.x / tw.omega;
+      A_mat(0, 2) = Rad * (std::cos(theta_new) - std::cos(robot_state_[2]));
+      A_mat(1, 2) = Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
         // End Citation
-        robot_state_[0] += Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
-        robot_state_[1] += Rad * (-std::cos(theta_new) + std::cos(robot_state_[2]));
-        robot_state_[2] += tw.omega;
-        robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
+      robot_state_[0] += Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
+      robot_state_[1] += Rad * (-std::cos(theta_new) + std::cos(robot_state_[2]));
+      robot_state_[2] += tw.omega;
+      robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
     }
     /// \todo Add the B matrix for noise
 
@@ -253,32 +248,31 @@ private:
   {
     // Get landmark index in state vector
     int lx_idx = 3 + 2 * id;
-    int ly_idx = 3 + 2* id + 1;
+    int ly_idx = 3 + 2 * id + 1;
     // Construct the H matrix, map state space to measurement space
     arma::mat H_mat {2, state_size, arma::fill::zeros};
     // Compute distance to each landmark
 
-    if (!landmark_seen_[id])
-    {
+    if (!landmark_seen_[id]) {
         // Add landmark to state vector
-        robot_state_[lx_idx] = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
-        robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
-        landmark_seen_[id] = true;
+      robot_state_[lx_idx] = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
+      robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
+      landmark_seen_[id] = true;
     }
 
     auto dx = robot_state_[lx_idx] - robot_state_[0];
     auto dy = robot_state_[ly_idx] - robot_state_[1];
-    auto dist_squared = dx*dx + dy*dy;
+    auto dist_squared = dx * dx + dy * dy;
     auto dist = sqrt(dist_squared);
     arma::vec z = {r, phi};
     arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
     // CITATION Kyuwon Weon
-    H_mat(0,0) = -dx / dist;
-    H_mat(0,1) = -dy / dist;
-    H_mat(0,2) = 0.0;
-    H_mat(1,0) = dy / dist_squared;
-    H_mat(1,1) = -dx / dist_squared;
-    H_mat(1,2) = -1.0;
+    H_mat(0, 0) = -dx / dist;
+    H_mat(0, 1) = -dy / dist;
+    H_mat(0, 2) = 0.0;
+    H_mat(1, 0) = dy / dist_squared;
+    H_mat(1, 1) = -dx / dist_squared;
+    H_mat(1, 2) = -1.0;
     // END CITATION
 
     // Landmark columns
@@ -300,7 +294,7 @@ private:
     arma::mat I = arma::eye(state_size, state_size);
     arma::mat IKH = I - K_gain * H_mat;
     P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
-  } 
+  }
 
   void mapToOdom()
   {
@@ -358,49 +352,48 @@ private:
   /// \param msg a Marker Array object
   void landmark_cb(const visualization_msgs::msg::MarkerArray::SharedPtr msg)
   {
-    for (size_t i = 0; i < msg->markers.size(); i++)
-    {
-        visualization_msgs::msg::Marker marker = msg->markers[i];
+    for (size_t i = 0; i < msg->markers.size(); i++) {
+      visualization_msgs::msg::Marker marker = msg->markers[i];
         // Dont update if marker is deleted
-        if (marker.action == visualization_msgs::msg::Marker::DELETE)
-        {continue;}
+      if (marker.action == visualization_msgs::msg::Marker::DELETE)
+      {continue;}
 
-        auto mx = marker.pose.position.x;
-        auto my = marker.pose.position.y;
-        auto r = sqrt((mx*mx) + (my*my));
-        auto phi = atan2(my, mx);
+      auto mx = marker.pose.position.x;
+      auto my = marker.pose.position.y;
+      auto r = sqrt((mx * mx) + (my * my));
+      auto phi = atan2(my, mx);
 
         // Update landmark vector
         // Get marker id
-        auto id = marker.id;
+      auto id = marker.id;
 
         // Publish landmark positions
         // loop through robot state vector
         // for (int i = 0; i < (3 + num_landmarks); i++)
         // {
-            
-        // }
-        int lx_idx = 3 + 2 * i;
-        int ly_idx = 3 + 2 * i + 1;
-        visualization_msgs::msg::Marker m;
-        m.header.frame_id = "map";
-        m.header.stamp = this->get_clock()->now();
-        m.id = id;
-        m.type = visualization_msgs::msg::Marker::CYLINDER;
-        m.action = visualization_msgs::msg::Marker::ADD;
-        m.pose.position.x = robot_state_[lx_idx];
-        m.pose.position.y = robot_state_[ly_idx];
-        m.pose.position.z = obs_height;
-        m.scale.x = obs_rad;
-        m.scale.y = obs_rad;
-        m.scale.z = 0.25;
-        m.color.r = 0.0;
-        m.color.g = 1.0;
-        m.color.b = 0.0;
-        m.color.a = 1.0;
-        arr_.markers.push_back(m);
 
-        correct(id, r, phi);
+        // }
+      int lx_idx = 3 + 2 * i;
+      int ly_idx = 3 + 2 * i + 1;
+      visualization_msgs::msg::Marker m;
+      m.header.frame_id = "map";
+      m.header.stamp = this->get_clock()->now();
+      m.id = id;
+      m.type = visualization_msgs::msg::Marker::CYLINDER;
+      m.action = visualization_msgs::msg::Marker::ADD;
+      m.pose.position.x = robot_state_[lx_idx];
+      m.pose.position.y = robot_state_[ly_idx];
+      m.pose.position.z = obs_height;
+      m.scale.x = obs_rad;
+      m.scale.y = obs_rad;
+      m.scale.z = 0.25;
+      m.color.r = 0.0;
+      m.color.g = 1.0;
+      m.color.b = 0.0;
+      m.color.a = 1.0;
+      arr_.markers.push_back(m);
+
+      correct(id, r, phi);
     }
     landmark_pub_->publish(arr_);
     // Clear to keep duplicates out
@@ -412,10 +405,10 @@ private:
     WheelCoord phi = {msg->position[0], msg->position[1]}; //Right, Left
 
     if (firstrun_) {
-        bot_.update_config(phi);
-        bot_.force_config({{x0_, y0_}, theta0_});
-        firstrun_ = false;
-        return;
+      bot_.update_config(phi);
+      bot_.force_config({{x0_, y0_}, theta0_});
+      firstrun_ = false;
+      return;
     }
     Twist2D tw = bot_.compute_body_twist(phi);
 

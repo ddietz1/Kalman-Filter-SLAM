@@ -130,8 +130,8 @@ public:
     this->declare_parameter<double>("noise_level", 0.0);
 
     this->declare_parameter<bool>("draw_only", false); // Only draw landmarks
-    
-    
+
+
     encoder_ticks_per_rad = this->get_parameter("encoder_ticks_per_rad").as_double();
     motor_cmd_per_rad_sec = this->get_parameter("motor_cmd_per_rad_sec").as_double();
     wheel_rad = this->get_parameter("wheel_radius").as_double();
@@ -162,9 +162,8 @@ public:
     resolution_ = this->get_parameter("resolution").as_double();
     noise_level_ = this->get_parameter("noise_level").as_double();
 
-    for (size_t i = 0; i < obstacle_x.size(); ++i)
-    {
-        RCLCPP_INFO(this->get_logger(), "obstacle_x[%zu] = %f", i, obstacle_x[i]);
+    for (size_t i = 0; i < obstacle_x.size(); ++i) {
+      RCLCPP_INFO(this->get_logger(), "obstacle_x[%zu] = %f", i, obstacle_x[i]);
     }
 
     // Distributions
@@ -184,7 +183,8 @@ public:
     // Create Publishers
     marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_walls", qos);
 
-    fake_marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("/fake_sensor", qos);
+    fake_marker_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("/fake_sensor",
+      qos);
 
     obs_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("~/real_obstacles",
       qos);
@@ -284,14 +284,14 @@ private:
 
   // RNG
   std::mt19937 & get_random()
- {
+  {
      // static variables inside a function are created once and persist for the remainder of the program
-     static std::random_device rd{}; 
-     static std::mt19937 mt{rd()};
+    static std::random_device rd{};
+    static std::mt19937 mt{rd()};
      // we return a reference to the pseudo-random number genrator object. This is always the
      // same object every time get_random is called
-     return mt;
- }
+    return mt;
+  }
 
   uint64_t timestep_;
   // Diff Drive object
@@ -378,8 +378,7 @@ private:
     /// \todo For loop through 360 / angle_increment
     double total_vector = max_lidar_range_ - min_lidar_range_;
     double distance = 0.0;
-    for (int i = 0; i < 360 / angle_increment_; i++)
-    {
+    for (int i = 0; i < 360 / angle_increment_; i++) {
       auto hit = false;
       auto angle = theta0_ + (static_cast<double>(i) * angle_increment_ * M_PI / 180.0); // angle in the robot frame
       auto laser_vec_x = total_vector * std::cos(angle);
@@ -387,36 +386,34 @@ private:
       /// \todo step through the vector
       auto dx = laser_vec_x / total_vector;
       auto dy = laser_vec_y / total_vector;
-      for (double k = 0.0; k < total_vector; k += (total_vector / 101))
-      {
+      for (double k = 0.0; k < total_vector; k += (total_vector / 101)) {
         auto x = x0_ + (dx * k);
         auto y = y0_ + (dy * k);
 
         // Loop through obstacles
-        for (size_t j = 0; j < obstacle_x.size(); ++j)
-        {
+        for (size_t j = 0; j < obstacle_x.size(); ++j) {
           // Recall the obstacles are in world frame
           auto obs_x = obstacle_x[j];
           auto obs_y = obstacle_y[j];
-          if (((x - obs_x)*(x - obs_x) + (y - obs_y)*(y - obs_y)) <= (obstacle_rad*obstacle_rad))
+          if (((x - obs_x) * (x - obs_x) + (y - obs_y) * (y - obs_y)) <=
+            (obstacle_rad * obstacle_rad))
           {
             hit = true;
             break; // Dont keep moving through the obstacles
           }
           // Check if a wall was hit, basically if it went outside the arena bounds
-          if ((abs(x) > ((arena_length / 2) - wall_thickness_)) || (abs(y) > ((arena_width / 2) - wall_thickness_)))
+          if ((abs(x) > ((arena_length / 2) - wall_thickness_)) ||
+            (abs(y) > ((arena_width / 2) - wall_thickness_)))
           {
             hit = true;
             break;
           }
         }
         if (hit) {
-          distance = sqrt(((x - x0_)*(x - x0_)) + ((y - y0_)*(y - y0_)));
+          distance = sqrt(((x - x0_) * (x - x0_)) + ((y - y0_) * (y - y0_)));
           distance += noise_dist(get_random()); // Add some LIDAR noise
           break;
-        }
-        else
-        {
+        } else {
           distance = 0.0;
         }
       }
@@ -442,11 +439,11 @@ private:
     // auto current_time = this->get_clock()->now();
 
     // Input noise
-    std::normal_distribution<> sensor_dist(0.0, this->get_parameter("basic_sensor_variance").as_double());
+    std::normal_distribution<> sensor_dist(0.0,
+      this->get_parameter("basic_sensor_variance").as_double());
     omg_sensor = sensor_dist(get_random());
 
-    for (size_t i = 0; i < obstacle_x.size(); ++i)
-    {
+    for (size_t i = 0; i < obstacle_x.size(); ++i) {
       double x = obstacle_x[i] - x0_;
       double y = obstacle_y[i] - y0_;
 
@@ -457,8 +454,7 @@ private:
       marker.header.stamp = rclcpp::Time(0);
 
       marker.type = visualization_msgs::msg::Marker::CYLINDER;
-      if (sqrt((x*x) + (y*y)) > max_lidar_range_)
-      {
+      if (sqrt((x * x) + (y * y)) > max_lidar_range_) {
         marker.action = visualization_msgs::msg::Marker::DELETE;
       }
 
@@ -535,17 +531,15 @@ private:
     theta0_ = config_.rotation();
 
     // Collision detection, loop through obstacle_x and y vectors to check collision
-    for (size_t i = 0; i < obstacle_x.size(); ++i)
-    {
+    for (size_t i = 0; i < obstacle_x.size(); ++i) {
       double x = obstacle_x[i];
       double y = obstacle_y[i];
       // Dist between obstacle and object center
-      double intersect = sqrt((x - x0_)*(x - x0_) + (y - y0_)*(y - y0_));
+      double intersect = sqrt((x - x0_) * (x - x0_) + (y - y0_) * (y - y0_));
       // RCLCPP_INFO(this->get_logger(), "Intersection radius is %f", intersect);
       /// \todo Will need to add object radius here
       auto dist = (obstacle_rad + (collision_rad + base_footprint_offset_));
-      if (intersect < dist)
-      {
+      if (intersect < dist) {
         // Compute the line between the robot center and the obstacle center, intersect
         // Move the robot's center along this line so that the collision circles are tangent
         // Update x0_ and y0_
@@ -592,7 +586,7 @@ private:
     // Names
     joint.name.push_back("wheel_right_joint");
     joint.name.push_back("wheel_left_joint");
-    
+
 
     joint.position = {total_pos_.right, total_pos_.left};
     joint.velocity = {vel_.right_vel, vel_.left_vel};
@@ -736,8 +730,7 @@ private:
 
   void create_fake_obstacles()
   {
-    for (size_t i = 0; i < obstacle_x.size(); ++i)
-    {
+    for (size_t i = 0; i < obstacle_x.size(); ++i) {
       double x = obstacle_x[i];
       double y = obstacle_y[i];
 
@@ -787,11 +780,9 @@ private:
 
     // Input noise
     std::normal_distribution<> d(0.0, this->get_parameter("input_noise").as_double());
-    if ((right_vel_mcu == 0) && (left_vel_mcu == 0))
-    {
+    if ((right_vel_mcu == 0) && (left_vel_mcu == 0)) {
       omg_i = 0.0;
-    }
-    else {
+    } else {
       omg_i = d(get_random());
     }
 
