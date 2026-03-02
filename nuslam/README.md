@@ -3,6 +3,9 @@ This package runs state estimation for a turtlebot3 in a simulated arena in Rviz
 # Running SLAM
 The nuslam package contains a launch file that will launch rviz, the nusim launch file, a teleop_twist_keyboard for moving the robots, launchfiles to visualize blue and green turtlebot3s(to visualize odometry and the estimated state from SLAM respectively), and the odometry, turtle_control, and slam ROS2 nodes. Significant remappings are coded into the launch file, these will need to be updated if running this package using a custom odometry node.
 
-To start the launch file run ros2 launch nuslam slam.launch.xml robot:=nusim
+Start the launch file:
+```bash
+run ros2 launch nuslam slam.launch.xml robot:=nusim
+```
 
 # Example run using generated LIDAR data
