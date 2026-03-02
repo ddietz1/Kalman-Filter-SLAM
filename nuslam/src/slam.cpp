@@ -20,6 +20,7 @@
 #include "visualization_msgs/msg/marker_array.hpp"
 #include "visualization_msgs/msg/marker.hpp"
 #include "nav_msgs/msg/path.hpp"
+#include "nav_msgs/msg/odometry.hpp"
 
 #include <unordered_map>
 
@@ -42,6 +43,8 @@ public:
     this->declare_parameter<double>("rate", 100.0);
     
     this->declare_parameter<int>("num_landmarks", 3);
+    this->declare_parameter<double>("obstacles.r", 0.1);
+    this->declare_parameter<double>("obstacles.z", 0.25);
 
     this->declare_parameter<double>("x0", 0.0);
     this->declare_parameter<double>("y0", 0.0);
@@ -57,6 +60,9 @@ public:
     Hz_ = this->get_parameter("rate").as_double();
 
     num_landmarks = this->get_parameter("num_landmarks").as_int();
+    obs_rad = this->get_parameter("obstacles.r").as_double();
+    obs_height = this->get_parameter("obstacles.z").as_double();
+
 
     x0_ = this->get_parameter("x0").as_double();
     y0_ = this->get_parameter("y0").as_double();
@@ -83,6 +89,7 @@ public:
 
     landmark_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("slam/landmarks", 10);
 
+    odom_pub = this->create_publisher<nav_msgs::msg::Odometry>("slam/odom", 10);
     // Create subscribers
 
     landmark_sub_ = this->create_subscription<visualization_msgs::msg::MarkerArray>(
@@ -100,10 +107,6 @@ public:
     )
     );
 
-    // Create services
-
-    // Create clients
-
     // Create broadcasters
 
     // publish a transform from map to odom such that map to base_footprint reflects the pose of the robot in map frame
@@ -118,37 +121,26 @@ public:
             std::bind(&nuslam::timer_callback, this));
 
     // Intialize state vector and matrices
-    // robot_state_{3, arma::fill::zeros}; // State vector initially filled with zeros
-    // robot_state_previous_{3, arma::fill::zeros}; // Previous state vector
     state_size = 3 + 2 * num_landmarks; // 2 for x and y
     robot_state_ = arma::zeros(state_size);
     P_mat_ = arma::zeros(state_size, state_size);
     P_mat_.submat(3, 3, state_size-1, state_size-1) = 
-        arma::eye(2*num_landmarks, 2*num_landmarks) * 1e6;
-    Q_ = arma::eye(state_size, state_size) * Q_val;  // now full size
-    Q_.submat(3, 3, state_size-1, state_size-1).zeros(); // landmarks have no process noise
-    R_ = arma::eye(2, 2) * R_val;
-    /// \todo initialize this as a diagonal with P_0_?
-    // P_mat_{3, 3, arma::fill::zeros}; // covariance
-    // B_mat_{3, 3, arma::fill::zeros}; // control
+        arma::eye(2*num_landmarks, 2*num_landmarks) * 1e6; // Initialize P_mat with large values to avoid singularity
+
     // Create 3x3 ID matrix for Q
+    Q_ = arma::eye(state_size, state_size) * Q_val;
+    Q_.submat(3, 3, state_size-1, state_size-1).zeros();
 
     // Create 2x2 ID matrix for R
-
-    // Initialize P_mat with large values to avoid singularity
+    R_ = arma::eye(2, 2) * R_val;
+    /// \todo initialize this as a diagonal with P_0_?
 
     // Set initial pose in the state vector
-    
     robot_state_[0] = x0_;
     robot_state_[1] = y0_;
     robot_state_[2] = theta0_;
 
     // Create Diff Drive object
-    RCLCPP_INFO(this->get_logger(), "x0 is %f", x0_);
-    RCLCPP_INFO(this->get_logger(), "y0 is %f", y0_);
-    RCLCPP_INFO(this->get_logger(), "theta0 is %f", theta0_);
-    RCLCPP_INFO(this->get_logger(), "wheel rad is %f", wheel_rad_);
-    RCLCPP_INFO(this->get_logger(), "track width is %f", track_width_);
     bot_ = DiffDrive{{0.0, 0.0}, {{x0_, y0_}, theta0_}, wheel_rad_, track_width_};
   }
 
@@ -158,6 +150,7 @@ private:
 
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr slam_path_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr landmark_pub_;
+  rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub;
 
   rclcpp::TimerBase::SharedPtr rate_timer_;
 
@@ -178,6 +171,8 @@ private:
   std::unordered_map<int, bool> landmark_seen_;
 
   visualization_msgs::msg::MarkerArray arr_;
+  double obs_rad;
+  double obs_height;
 
   // Noise variables
   double P_0_{};
@@ -226,7 +221,7 @@ private:
     }
 
     // Create linear A matrix
-    arma::mat A_mat {state_size, state_size, arma::fill::zeros};
+    arma::mat A_mat = arma::eye(state_size, state_size);
     if (zero_angle)
     {
         A_mat(0, 2) = -tw.x * std::cos(robot_state_[2]);
@@ -245,11 +240,9 @@ private:
         robot_state_[0] += Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
         robot_state_[1] += Rad * (-std::cos(theta_new) + std::cos(robot_state_[2]));
         robot_state_[2] += tw.omega;
+        robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
     }
-
-    // Compute new robot state vector
     /// \todo Add the B matrix for noise
-    // robot_state_ = A_mat * robot_state_;
 
     // Now update the covariance matrix
     P_mat_ = A_mat * P_mat_ * A_mat.t() + Q_;
@@ -279,12 +272,14 @@ private:
     auto dist = sqrt(dist_squared);
     arma::vec z = {r, phi};
     arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
+    // CITATION Kyuwon Weon
     H_mat(0,0) = -dx / dist;
     H_mat(0,1) = -dy / dist;
     H_mat(0,2) = 0.0;
     H_mat(1,0) = dy / dist_squared;
     H_mat(1,1) = -dx / dist_squared;
     H_mat(1,2) = -1.0;
+    // END CITATION
 
     // Landmark columns
     H_mat(0, lx_idx) = dx / dist;
@@ -305,45 +300,6 @@ private:
     arma::mat I = arma::eye(state_size, state_size);
     arma::mat IKH = I - K_gain * H_mat;
     P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
-
-    // for (const auto& pair : landmarks_) // Previous work
-    // {
-    //     auto id = pair.first;
-    //     auto marker = landmarks_[id];
-    //     auto dx = marker.pose.position.x - robot_state_[0];
-    //     auto dy = marker.pose.position.y - robot_state_[1];
-    //     auto theta = robot_state_[2];
-    //     // auto expected_x = dx * std::cos(theta) + dy * std::cos(theta);
-    //     // auto expected_y = -dx * std::sin(theta) + dy * std::cos(theta);
-    //     // auto actual_x = marker.pose.position.x;
-    //     // auto actual_y = marker.pose.position.y;
-    //     auto dist = sqrt((dx*dx) + (dy*dy));
-    //     auto dist_squared = ((dx*dx) + (dy*dy));
-    //     // Polar sensor, we can get range and distance from the LIDAR
-    //     auto phi = atan2(dy, dx);
-    //     arma::vec z = {dist, phi}; // actual measurement
-    //     // // Add sensor noise
-    //     // arma::vec z_hat = {dist}
-    //     // arma::vec z_diff = {
-    //     //     actual_x - expected_x,
-    //     //     actual_x - expected_y
-    //     // };
-    //     // Jacobian of the measurement function r = x**2 + y**2
-    //     H_mat = {
-    //         {dx / dist, dy / dist, 0.0},
-    //         {-dy / dist_squared, dx / dist_squared, 0.0}
-    //     };
-    //     // Compute Kalman Gain
-    //     arma::mat K_gain {3, 2, arma::fill::zeros}; // Kalman gain
-    //     K_gain = P_mat_ * H_mat.t() * (H_mat * P_mat_ * H_mat.t() + R_).i();
-    //     // Compute the estimate
-    //     robot_state_ = robot_state_ + K_gain * (z - H_mat * robot_state_);
-    //     // Compute new error covariance
-    //     P_mat_ = P_mat_ - (K_gain * H_mat * P_mat_);
-    //     // RCLCPP_INFO(this->get_logger(), "H_mat: %llu", (unsigned long long)H_mat.size());
-    //     RCLCPP_INFO(this->get_logger(), "robot_state_ x: %f, y: %f, theta: %f",
-    //         robot_state_[0], robot_state_[1], robot_state_[2]);
-    // }
   } 
 
   void mapToOdom()
@@ -376,22 +332,6 @@ private:
     t.transform.rotation.z = q.z();
     t.transform.rotation.w = q.w();
 
-    // Transform map -> green/base_footprint
-    geometry_msgs::msg::TransformStamped t_green;
-    t_green.header.stamp = this->get_clock()->now();
-    t_green.header.frame_id = "map";
-    t_green.child_frame_id = "green/base_footprint";
-    t_green.transform.translation.x = robot_state_[0];
-    t_green.transform.translation.y = robot_state_[1];
-    t_green.transform.translation.z = 0.0;
-
-    tf2::Quaternion q_green;
-    q_green.setRPY(0, 0, robot_state_[2]);
-    t_green.transform.rotation.x = q_green.x();
-    t_green.transform.rotation.y = q_green.y();
-    t_green.transform.rotation.z = q_green.z();
-    t_green.transform.rotation.w = q_green.w();
-
     // Get poses for slam path
     geometry_msgs::msg::PoseStamped ps;
     ps.header.stamp = this->get_clock()->now();
@@ -410,7 +350,7 @@ private:
     path.poses = slam_poses_;
 
     tf_broadcaster_->sendTransform(t);
-    tf_broadcaster_->sendTransform(t_green);
+    // tf_broadcaster_->sendTransform(t_green);
     slam_path_pub_->publish(path);
   }
 
@@ -433,52 +373,42 @@ private:
         // Update landmark vector
         // Get marker id
         auto id = marker.id;
-        // Begin Citation [12]
-        //if (landmarks_.find(id) == landmarks_.end())
-        // End Citation
-        // {
-        //     // Id already in the list, update its position in the robot frame
-        //     auto lx = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
-        //     auto ly = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
-        //     landmarks_[id] = {lx, ly};
-        // }
-        // else 
-        // {
-        //     auto lx = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
-        //     auto ly = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
-        //     landmarks_[id] = {lx, ly};
-        // }
 
-        correct(id, r, phi);
-        
         // Publish landmark positions
+        // loop through robot state vector
+        // for (int i = 0; i < (3 + num_landmarks); i++)
+        // {
+            
+        // }
+        int lx_idx = 3 + 2 * i;
+        int ly_idx = 3 + 2 * i + 1;
         visualization_msgs::msg::Marker m;
         m.header.frame_id = "map";
         m.header.stamp = this->get_clock()->now();
         m.id = id;
         m.type = visualization_msgs::msg::Marker::CYLINDER;
         m.action = visualization_msgs::msg::Marker::ADD;
-        m.pose.position.x = mx;
-        m.pose.position.y = my;
-        m.pose.position.z = 0.125;
-        m.scale.x = 0.05;
-        m.scale.y = 0.05;
+        m.pose.position.x = robot_state_[lx_idx];
+        m.pose.position.y = robot_state_[ly_idx];
+        m.pose.position.z = obs_height;
+        m.scale.x = obs_rad;
+        m.scale.y = obs_rad;
         m.scale.z = 0.25;
         m.color.r = 0.0;
         m.color.g = 1.0;
         m.color.b = 0.0;
         m.color.a = 1.0;
         arr_.markers.push_back(m);
-        // RCLCPP_INFO(this->get_logger(), "Landmark x is :%f", landmarks_[id].pose.position.x);
-        // RCLCPP_INFO(this->get_logger(), "Landmark y is :%f", landmarks_[id].pose.position.y);
+
+        correct(id, r, phi);
     }
     landmark_pub_->publish(arr_);
+    // Clear to keep duplicates out
+    arr_.markers.clear();
   }
 
   void joint_state_callback(sensor_msgs::msg::JointState::SharedPtr msg)
   {
-    RCLCPP_INFO(this->get_logger(), "RAW msg position[0]: %f, position[1]: %f",
-                msg->position[0], msg->position[1]);
     WheelCoord phi = {msg->position[0], msg->position[1]}; //Right, Left
 
     if (firstrun_) {
@@ -487,35 +417,32 @@ private:
         firstrun_ = false;
         return;
     }
-
-    RCLCPP_INFO(this->get_logger(), "After firstrun bot config: x=%f y=%f theta=%f",
-    bot_.track_bot_config().translation().x,
-    bot_.track_bot_config().translation().y,
-    bot_.track_bot_config().rotation());
-
-    RCLCPP_INFO(this->get_logger(), "phi.right: %f, phi.left: %f", phi.right, phi.left);
-    RCLCPP_INFO(this->get_logger(), "stored wheel pos right: %f, left: %f",
-                bot_.track_wheel_pos().right, bot_.track_wheel_pos().left);
-
-    // Check bot translation and rotation
-    Transform2D t = bot_.track_bot_config();
-    Vector2D v = t.translation();
-    double angle = t.rotation();
-    RCLCPP_INFO(this->get_logger(), "In the Joint state callback");
-    RCLCPP_INFO(this->get_logger(), "x and y coords are: %f and %f", v.x, v.y);
-    RCLCPP_INFO(this->get_logger(), "theta is: %f", angle);
-
-    // Get twist from updated config
-    RCLCPP_INFO(this->get_logger(), "phi right: %f, phi left: %f", phi.right, phi.left);
-    RCLCPP_INFO(this->get_logger(), "prev right: %f, prev left: %f", 
-        bot_.track_wheel_pos().right, bot_.track_wheel_pos().left); 
-    
     Twist2D tw = bot_.compute_body_twist(phi);
-    bot_.update_config(phi);
 
-    RCLCPP_INFO(this->get_logger(), "Twist x, y, theta is: %f, %f, %f", tw.x, tw.y, tw.omega);
     // Predict EKF
     predict(tw);
+
+    bot_.update_config(phi);
+    Transform2D new_config = bot_.track_bot_config();
+
+    // Create Quaternion
+    tf2::Quaternion q;
+    q.setRPY(0, 0, new_config.rotation());
+
+    // Transform odom -> green/base_footprint
+    geometry_msgs::msg::TransformStamped t_green;
+    t_green.header.stamp = msg->header.stamp;
+    t_green.header.frame_id = "odom";
+    t_green.child_frame_id = "green/base_footprint";
+    t_green.transform.translation.x = new_config.translation().x;
+    t_green.transform.translation.y = new_config.translation().y;
+    t_green.transform.translation.z = 0.0;
+
+    t_green.transform.rotation.x = q.x();
+    t_green.transform.rotation.y = q.y();
+    t_green.transform.rotation.z = q.z();
+    t_green.transform.rotation.w = q.w();
+    tf_broadcaster_->sendTransform(t_green);
   }
 };
 

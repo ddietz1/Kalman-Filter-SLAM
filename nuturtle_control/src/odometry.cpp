@@ -207,7 +207,7 @@ private:
     // Publish nav_msgs based on the odometry measurements
     nav_msgs::msg::Path path;
     path.header.stamp = msg->header.stamp;
-    path.header.frame_id = "odom";
+    path.header.frame_id = odom_id;
     path.poses = poses_;
 
     this->nav_pub_->publish(path);

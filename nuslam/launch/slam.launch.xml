@@ -38,12 +38,23 @@
     <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
     <param name="frequency" value="100"/>
     <param name="body_id" value="blue/base_footprint"/>
-    <param name="odom_id" value="odom"/>
+    <param name="odom_id" value="nusim/world"/>
     <param name="wheel_left" value="red/wheel_left_joint"/>
     <param name="wheel_right" value="red/wheel_right_joint"/>
     <remap from="joint_states" to="blue/joint_states"/>
     <remap from="nav_msgs" to="blue/nav_msgs"/>
   </node>
+
+  <!-- <node pkg="nuturtle_control" exec="odometry" name="slam_odometry">
+    <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
+    <param name="frequency" value="100"/>
+    <param name="body_id" value="green/base_footprint"/>
+    <param name="odom_id" value="odom"/>
+    <param name="wheel_left" value="green/wheel_left_joint"/>
+    <param name="wheel_right" value="green/wheel_right_joint"/>
+    <remap from="joint_states" to="green/joint_states"/>
+    <remap from="nav_msgs" to="green/nav_msgs"/>
+  </node> -->
 
   <node
     pkg="tf2_ros"
@@ -59,7 +70,7 @@
 
   <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml">
       <arg name="use_rviz" value="false"/>
-      <arg name="use_jsp" value="false"/>
+      <arg name="use_jsp" value="true"/>
       <arg name="color" value="green"/>
   </include>
   </group>
@@ -67,7 +78,8 @@
   <node pkg="nuslam" exec="nuslam" name="slam">
     <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
     <param from="$(find-pkg-share nusim)/config/basic_world.yaml"/>
-    <param name="num_landmarks" value="3"/>
+    <param name="num_landmarks" value="5"/>
     <remap from="joint_states" to="blue/joint_states"/>
   </node>
+
 </launch>

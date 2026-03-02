@@ -16,12 +16,11 @@
   <node pkg="nusim" exec="nusim" name="$(var nusim_name)" output="screen">
     <param from="$(var config_file)"/>
     <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
+    <param from="$(find-pkg-share nuturtle_description)/config/noise_params.yaml"/>
     <param name="rate" value="100.0"/>
     <param name="x0" value="0.0"/>
     <param name="y0" value="0.0"/>
     <param name="theta0" value="0.0"/>
-    <param name="input_noise" value="0.1"/>
-    <param name="slip_fraction" value="0.1"/>
     <remap from="joint_states" to="red/joint_states"/>
   </node>
   <node

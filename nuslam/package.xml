@@ -9,6 +9,7 @@
 
   <depend>armadillo</depend>
   <depend>turtlelib</depend>
+  <depend>topic_tools</depend>
 
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>rclcpp</exec_depend>
