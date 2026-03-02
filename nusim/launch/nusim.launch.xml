@@ -29,11 +29,4 @@
     output="screen"
     args="-d $(find-pkg-share nusim)/config/$(var rviz_config).rviz">
   </node>
-  <!-- <node
-    if="$(eval '\'$(var rviz_config)\' == \'nusim_sim_odom\'')"
-    pkg="rviz2"
-    exec="rviz2"
-    output="screen"
-    args="-d $(find-pkg-share nusim)/config/nusim_sim_odom.rviz">
-  </node> -->
 </launch>

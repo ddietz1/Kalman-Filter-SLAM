@@ -126,8 +126,8 @@ public:
     this->declare_parameter<double>("min_range", 0.12); //120 mms
     this->declare_parameter<int>("angle_increment", 1); // 1 degree
     this->declare_parameter<int>("sampling_rate", 1800); // 1.8 kHz
-    this->declare_parameter<double>("resolution", 1.0); /// \todo Need to check this
-    this->declare_parameter<double>("noise_level", 0.05);
+    this->declare_parameter<double>("resolution", 1.0);
+    this->declare_parameter<double>("noise_level", 0.0);
 
     this->declare_parameter<bool>("draw_only", false); // Only draw landmarks
     
@@ -141,7 +141,9 @@ public:
     y0_ = this->get_parameter("y0").as_double();
     theta0_ = this->get_parameter("theta0").as_double();
     base_footprint_offset_ = this->get_parameter("base_footprint_offset").as_double();
+    slip_fraction = this->get_parameter("slip_fraction").as_double();
 
+    // Arena and obstacle parameters
     arena_length = this->get_parameter("arena_x_length").as_double();
     arena_width = this->get_parameter("arena_y_length").as_double();
 
@@ -165,9 +167,9 @@ public:
         RCLCPP_INFO(this->get_logger(), "obstacle_x[%zu] = %f", i, obstacle_x[i]);
     }
 
-    slip_fraction = this->get_parameter("slip_fraction").as_double();
-
+    // Distributions
     slip_dist = std::uniform_real_distribution<double>{-slip_fraction, slip_fraction};
+    noise_dist = std::normal_distribution<double>{0.0, noise_level_};
     // Create buffer
     tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
 
@@ -353,6 +355,7 @@ private:
   double slip_fraction{0.0};
   // Generate uniform random for slip_fraction and sensor variance
   std::uniform_real_distribution<double> slip_dist{0.0, 0.0};
+  std::normal_distribution<double> noise_dist{};
 
   // RCLCPP_INFO(this->get_logger(), "Slip fraction is %f", slip_fraction);
   // std::uniform_real_distribution<double> slip_dist{};
@@ -388,7 +391,7 @@ private:
       {
         auto x = x0_ + (dx * k);
         auto y = y0_ + (dy * k);
-        /// \todo check if obstacles are hit
+
         // Loop through obstacles
         for (size_t j = 0; j < obstacle_x.size(); ++j)
         {
@@ -397,13 +400,24 @@ private:
           auto obs_y = obstacle_y[j];
           if (((x - obs_x)*(x - obs_x) + (y - obs_y)*(y - obs_y)) <= (obstacle_rad*obstacle_rad))
           {
-            distance = sqrt(((x - x0_)*(x - x0_)) + ((y - y0_)*(y - y0_)));
             hit = true;
             break; // Dont keep moving through the obstacles
           }
+          // Check if a wall was hit, basically if it went outside the arena bounds
+          if ((abs(x) > ((arena_length / 2) - wall_thickness_)) || (abs(y) > ((arena_width / 2) - wall_thickness_)))
+          {
+            hit = true;
+            break;
+          }
         }
         if (hit) {
+          distance = sqrt(((x - x0_)*(x - x0_)) + ((y - y0_)*(y - y0_)));
+          distance += noise_dist(get_random()); // Add some LIDAR noise
           break;
+        }
+        else
+        {
+          distance = 0.0;
         }
       }
       ranges.push_back(distance);

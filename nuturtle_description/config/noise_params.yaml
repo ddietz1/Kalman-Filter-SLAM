@@ -1,5 +1,6 @@
 /**:
   ros__parameters:
-    input_noise: 0.2
-    slip_fraction: 0.5
+    input_noise: 0.1
+    slip_fraction: 0.2
     basic_sensor_variance: 0.001
+    noise_level: 0.01

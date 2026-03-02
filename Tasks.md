@@ -30,7 +30,7 @@ Task C.8
 Task C.9
 Task C.10
 Task C.11
-Task C.12 - Have not input noise into LIDAR scan yet, will add gaussian noise on the distance variable
+Task C.12
 Task D.1
 Task D.2
 Task D.3
@@ -45,7 +45,7 @@ Task F.3
 Task F.4
 Task F.5
 Task F.6
-Task V.1 - need to add some noise to Lidar scan
+Task V.1
 Task V.2
 Task V.3 - idk what a landmark config file is, also I think my setup for robot:=none is off
 Task V.4 - barely
