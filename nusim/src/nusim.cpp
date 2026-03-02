@@ -375,7 +375,7 @@ private:
     // initialize LaserScan
     sensor_msgs::msg::LaserScan scanData;
     std::vector<float> ranges;
-    /// \todo For loop through 360 / angle_increment
+
     double total_vector = max_lidar_range_ - min_lidar_range_;
     double distance = 0.0;
     for (int i = 0; i < 360 / angle_increment_; i++) {
@@ -383,7 +383,7 @@ private:
       auto angle = theta0_ + (static_cast<double>(i) * angle_increment_ * M_PI / 180.0); // angle in the robot frame
       auto laser_vec_x = total_vector * std::cos(angle);
       auto laser_vec_y = total_vector * std::sin(angle);
-      /// \todo step through the vector
+
       auto dx = laser_vec_x / total_vector;
       auto dy = laser_vec_y / total_vector;
       for (double k = 0.0; k < total_vector; k += (total_vector / 101)) {
@@ -458,11 +458,10 @@ private:
         marker.action = visualization_msgs::msg::Marker::DELETE;
       }
 
-      /// \todo Need transform into the robot frame
       // Transform to Robot frame
       const double cos = std::cos(theta0_);
       const double sin = std::sin(theta0_);
-      /// \todo BEGIN CITATION AMBER HANDAL
+      /// CITATION [16]
       double x_robot = cos * x + sin * y;
       double y_robot = -sin * x + cos * y;
       // END CITATION
@@ -536,8 +535,7 @@ private:
       double y = obstacle_y[i];
       // Dist between obstacle and object center
       double intersect = sqrt((x - x0_) * (x - x0_) + (y - y0_) * (y - y0_));
-      // RCLCPP_INFO(this->get_logger(), "Intersection radius is %f", intersect);
-      /// \todo Will need to add object radius here
+
       auto dist = (obstacle_rad + (collision_rad + base_footprint_offset_));
       if (intersect < dist) {
         // Compute the line between the robot center and the obstacle center, intersect
@@ -552,7 +550,6 @@ private:
         Transform2D t = {{x0_, y0_}, theta0_};
         bot.force_config(t);
         collided = true;
-        /// \todo Not sure what to do here to publish wheel joint states without moving the bot
         break;
       }
     }

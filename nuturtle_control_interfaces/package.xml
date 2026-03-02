@@ -3,7 +3,7 @@
 <package format="3">
   <name>nuturtle_control_interfaces</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Package for creating msgs and srvs</description>
   <maintainer email="Derekdietz25@gmail.com">Derek</maintainer>
   <license>Apache-2.0</license>
 

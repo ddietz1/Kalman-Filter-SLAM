@@ -10,20 +10,13 @@
 using namespace turtlelib;
 
 // Define constants
-/// \todo These need to be changed based on the yaml
+
 double start_x = 0.0;
 double start_y = 0.0;
 double start_theta = 0.0;
 
 // Kinematics derivation
 Transform2D T_body({start_x, start_y}, start_theta);
-
-/// \todo Calculate transforms and adjoints between frames
-// Transform2D T_br({0.0, wheel_dist_ / 2});
-// Transform2D T_bl({0.0, -wheel_dist_ / 2});
-/// \todo calculate body frame twist in each wheel frame
-
-/// \todo Relate body frame to wheel frame twists
 
 WheelCoord turtlelib::DiffDrive::track_wheel_pos() const
 {

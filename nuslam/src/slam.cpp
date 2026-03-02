@@ -133,7 +133,6 @@ public:
 
     // Create 2x2 ID matrix for R
     R_ = arma::eye(2, 2) * R_val;
-    /// \todo initialize this as a diagonal with P_0_?
 
     // Set initial pose in the state vector
     robot_state_[0] = x0_;
@@ -237,7 +236,6 @@ private:
       robot_state_[2] += tw.omega;
       robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
     }
-    /// \todo Add the B matrix for noise
 
     // Now update the covariance matrix
     P_mat_ = A_mat * P_mat_ * A_mat.t() + Q_;
@@ -298,8 +296,6 @@ private:
 
   void mapToOdom()
   {
-    /// \todo publish constantly, if we know map->odom, we know map->base_footprint
-
     Transform2D T_map_base{{robot_state_[0], robot_state_[1]}, robot_state_[2]};
 
     Transform2D T_odom_base = bot_.track_bot_config();
@@ -311,7 +307,6 @@ private:
     // Create transform stamped msg
     geometry_msgs::msg::TransformStamped t;
     t.header.stamp = this->get_clock()->now();
-    /// \todo make these variables?
     t.header.frame_id = "map";
     t.child_frame_id = "odom";
     t.transform.translation.x = v.x;
