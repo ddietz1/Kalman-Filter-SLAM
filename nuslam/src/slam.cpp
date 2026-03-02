@@ -1,6 +1,50 @@
 /// \file
-/// \brief ROS2 node that runs Extended Kalman Filter SLAM
-
+/// \brief ROS 2 node that performs Extended Kalman Filter (EKF) SLAM.
+///
+/// This node implements landmark-based EKF SLAM for a differential-drive robot.
+/// It fuses wheel odometry (from joint states) with landmark observations
+/// (from a simulated sensor) to estimate:
+///   - The robot pose in the map frame
+///   - The positions of known landmarks
+///
+/// The node:
+/// - Uses turtlelib::DiffDrive to compute body-frame twists from wheel encoder motion
+/// - Performs EKF prediction using the robot motion model
+/// - Performs EKF correction using range-bearing landmark measurements
+/// - Publishes the estimated robot trajectory as a nav_msgs::msg::Path
+/// - Publishes estimated landmark positions as visualization markers
+/// - Broadcasts the map → odom transform for TF consistency
+/// - Broadcasts odom → green/base_footprint for visualization of odometry motion
+///
+/// PARAMETERS:
+///   - rate (double): Update rate (Hz) for TF and path publishing.
+///   - num_landmarks (int): Number of landmarks in the EKF state vector.
+///   - obstacles.r (double): Radius used for visualizing landmark markers.
+///   - obstacles.z (double): Height used for visualizing landmark markers.
+///   - x0 (double): Initial robot x position in the map frame.
+///   - y0 (double): Initial robot y position in the map frame.
+///   - theta0 (double): Initial robot heading (rad) in the map frame.
+///   - wheel_radius (double): Wheel radius (m) used by turtlelib::DiffDrive.
+///   - track_width (double): Track width (m) used by turtlelib::DiffDrive.
+///   - Q (double): Process noise scalar applied to the motion model.
+///   - R (double): Measurement noise scalar applied to landmark observations.
+///
+/// SUBSCRIBES:
+///   - joint_states (sensor_msgs::msg::JointState):
+///       Wheel encoder positions used for motion prediction.
+///   - /fake_sensor (visualization_msgs::msg::MarkerArray):
+///       Landmark observations providing range and bearing measurements.
+///
+/// PUBLISHES:
+///   - slam/path (nav_msgs::msg::Path):
+///       Estimated robot trajectory in the map frame.
+///   - slam/landmarks (visualization_msgs::msg::MarkerArray):
+///       Estimated landmark positions for visualization.
+///   - slam/odom (nav_msgs::msg::Odometry):
+///       Estimated robot pose in the map frame.
+///   - TF:
+///       - map → odom (SLAM correction transform)
+///       - odom → green/base_footprint (odometry-based motion)
 #include <chrono>
 #include <string>
 #include <vector>
@@ -33,6 +77,7 @@ using turtlelib::Twist2D;
 using turtlelib::WheelCoord;
 using turtlelib::almost_equal;
 
+/// \brief class to create the SLAM node
 class nuslam : public rclcpp::Node
 {
 public:
@@ -42,28 +87,22 @@ public:
   {
     // Specify parameters
     this->declare_parameter<double>("rate", 100.0);
-
     this->declare_parameter<int>("num_landmarks", 3);
     this->declare_parameter<double>("obstacles.r", 0.1);
     this->declare_parameter<double>("obstacles.z", 0.25);
-
     this->declare_parameter<double>("x0", 0.0);
     this->declare_parameter<double>("y0", 0.0);
     this->declare_parameter<double>("theta0", 0.0);
     this->declare_parameter<double>("track_width");
     this->declare_parameter<double>("wheel_radius");
-
     this->declare_parameter<double>("Q", 0.01); // Process noise
     this->declare_parameter<double>("R", 0.01); // sensor noise, these are independent
 
     // Get parameters
     Hz_ = this->get_parameter("rate").as_double();
-
     num_landmarks = this->get_parameter("num_landmarks").as_int();
     obs_rad = this->get_parameter("obstacles.r").as_double();
     obs_height = this->get_parameter("obstacles.z").as_double();
-
-
     x0_ = this->get_parameter("x0").as_double();
     y0_ = this->get_parameter("y0").as_double();
     theta0_ = this->get_parameter("theta0").as_double();
@@ -80,23 +119,18 @@ public:
     Q_val = this->get_parameter("Q").as_double();
     R_val = this->get_parameter("R").as_double();
 
-
     // Create publishers
-
     slam_path_pub_ = this->create_publisher<nav_msgs::msg::Path>("slam/path", 10);
-
     landmark_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("slam/landmarks",
       10);
-
     odom_pub = this->create_publisher<nav_msgs::msg::Odometry>("slam/odom", 10);
-    // Create subscribers
 
+    // Create subscribers
     landmark_sub_ = this->create_subscription<visualization_msgs::msg::MarkerArray>(
         "/fake_sensor",
         10,
         std::bind(&nuslam::landmark_cb, this, std::placeholders::_1)
     );
-
     joint_sub_ = this->create_subscription<sensor_msgs::msg::JointState>(
     "joint_states",
     10,
@@ -105,16 +139,11 @@ public:
       std::placeholders::_1
     )
     );
-
     // Create broadcasters
-
-    // publish a transform from map to odom such that map to base_footprint reflects the pose of the robot in map frame
     tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 
     // Create timers
-
     auto period = std::chrono::duration<double>(1.0 / Hz_);
-
     rate_timer_ = this->create_wall_timer(
             std::chrono::duration_cast<std::chrono::milliseconds>(period),
             std::bind(&nuslam::timer_callback, this));
@@ -122,16 +151,6 @@ public:
     // Intialize state vector and matrices
     state_size = 3 + 2 * num_landmarks; // 2 for x and y
     robot_state_ = arma::zeros(state_size);
-    P_mat_ = arma::zeros(state_size, state_size);
-    P_mat_.submat(3, 3, state_size - 1, state_size - 1) =
-      arma::eye(2 * num_landmarks, 2 * num_landmarks) * 1e6; // Initialize P_mat with large values to avoid singularity
-
-    // Create 3x3 ID matrix for Q
-    Q_ = arma::eye(state_size, state_size) * Q_val;
-    Q_.submat(3, 3, state_size - 1, state_size - 1).zeros();
-
-    // Create 2x2 ID matrix for R
-    R_ = arma::eye(2, 2) * R_val;
 
     // Set initial pose in the state vector
     robot_state_[0] = x0_;
@@ -171,8 +190,6 @@ private:
   int num_landmarks{};
   int state_size{};
   bool firstrun_ = true;
-//   std::unordered_map<int, bool> landmark_seen_;
-
   visualization_msgs::msg::MarkerArray arr_;
   double obs_rad;
   double obs_height;
@@ -183,9 +200,6 @@ private:
   arma::mat Q_;
   arma::mat R_;
 
-  // Prediction variables
-
-
   // Intialize state vector and matrices
   arma::vec robot_state_;
   arma::mat P_mat_;
@@ -193,11 +207,14 @@ private:
   // Path and odom variables
   std::vector<geometry_msgs::msg::PoseStamped> slam_poses_;
 
+  /// \brief Timer to publish the map to odom transform at 100 Hz
   void timer_callback()
   {
     mapToOdom();
   }
 
+  /// \brief Computes and broadcasters the map -> odom transform
+  ///        Stores the poses of the of the robot state and publishes them as Path msgs
   void mapToOdom()
   {
     Transform2D T_map_base{{robot_state_[0], robot_state_[1]}, robot_state_[2]};
@@ -265,13 +282,6 @@ private:
         // Update landmark vector
         // Get marker id
       auto id = marker.id;
-
-        // Publish landmark positions
-        // loop through robot state vector
-        // for (int i = 0; i < (3 + num_landmarks); i++)
-        // {
-
-        // }
       int lx_idx = 3 + 2 * id;
       int ly_idx = 3 + 2 * id + 1;
       visualization_msgs::msg::Marker m;
@@ -296,10 +306,14 @@ private:
       robot_state_ = EKF_->return_pose();
     }
     landmark_pub_->publish(arr_);
+
     // Clear to keep duplicates out
     arr_.markers.clear();
   }
 
+  /// \brief Updates the robot configuration based on recieved joint states
+  ///        Run the EKF prediction function and broadcasts odom -> green/base_footprint transform
+  /// \param msg Joint states msg
   void joint_state_callback(sensor_msgs::msg::JointState::SharedPtr msg)
   {
     WheelCoord phi = {msg->position[0], msg->position[1]}; //Right, Left
@@ -340,6 +354,13 @@ private:
   }
 };
 
+/// \brief main functions for spinning the node
+///
+/// \param argc Number of command-line arguments.
+/// \param argv Command-line arguments.
+/// \return Exit code (0 on normal shutdown).
+///
+/// Initializes ROS 2, spins the nusimulator node, then shuts down.
 int main(int argc, char * argv[])
 {
   rclcpp::init(argc, argv);

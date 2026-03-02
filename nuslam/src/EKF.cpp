@@ -67,7 +67,6 @@ void EKF::predict(const Twist2D tw)
     robot_state_[2] += tw.omega;
     robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
   }
-    /// \todo Add the B matrix for noise
 
     // Now update the covariance matrix
   P_mat_ = A_mat * P_mat_ * A_mat.t() + Q_;
@@ -113,7 +112,7 @@ void EKF::correct(int id, double r, double phi)
   auto dist = sqrt(dist_squared);
   arma::vec z = {r, phi};
   arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
-    // CITATION Kyuwon Weon
+    // CITATION [14]
   H_mat(0, 0) = -dx / dist;
   H_mat(0, 1) = -dy / dist;
   H_mat(0, 2) = 0.0;
@@ -137,7 +136,7 @@ void EKF::correct(int id, double r, double phi)
   robot_state_ += K_gain * innovation;
   robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
 
-    /// \todo Citation Daniel Augustine
+    // CITATION [15]
   arma::mat I = arma::eye(state_size_, state_size_);
   arma::mat IKH = I - K_gain * H_mat;
   P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
