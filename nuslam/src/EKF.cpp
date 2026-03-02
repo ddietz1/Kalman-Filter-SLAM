@@ -1,0 +1,152 @@
+#include "nuslam/EKF.hpp"
+#include <cmath>
+
+using turtlelib::almost_equal;
+using turtlelib::Transform2D;
+
+// Create instance of the class EKF
+EKF::EKF(Transform2D T, int state_size, double Q_val, double R_val, int num_obs)
+: state_size_(state_size),
+  Q_val(Q_val),
+  R_val(R_val),
+  robot_state_(arma::zeros(state_size)),
+  P_mat_(arma::zeros(state_size, state_size)),
+  Q_(arma::eye(state_size, state_size)),
+  R_(arma::eye(2, 2)),
+  landmark_seen_{},
+  num_obs_(num_obs)
+
+{
+    // Initialize robot state vector
+    robot_state_[0] = T.translation().x;
+    robot_state_[1] = T.translation().y;
+    robot_state_[2] = T.rotation();
+
+    // Create Q and R matrices
+    Q_ *= Q_val;
+    Q_.submat(3, 3, state_size - 1, state_size - 1).zeros();
+    R_ *= R_val;
+
+    // Initialize P_mat
+    P_mat_.submat(3, 3, state_size - 1, state_size - 1) =
+      arma::eye(2 * num_obs, 2 * num_obs) * 1e6; // Initialize P_mat with large values to avoid singularity
+    
+    for (int i = 0; i < num_obs; i++) {
+    landmark_seen_[i] = false;
+    }
+}
+
+void EKF::predict(const Twist2D tw)
+{
+    bool zero_angle = false;
+
+    // Check if the Twist is zero
+    if (almost_equal(tw.x, 0.0) && almost_equal(tw.omega, 0.0)) {
+      return;
+    }
+    // Check if new theta is zero
+    if (almost_equal(tw.omega, 0.0)) {
+      zero_angle = true;
+    }
+
+    // Create linear A matrix
+    arma::mat A_mat = arma::eye(state_size_, state_size_);
+    if (zero_angle) {
+      A_mat(0, 2) = -tw.x * std::cos(robot_state_[2]);
+      A_mat(1, 2) = tw.x * std::sin(robot_state_[2]);
+      robot_state_[0] += tw.x * std::cos(robot_state_[2]);
+      robot_state_[1] += tw.x * std::sin(robot_state_[2]);
+    } else {
+        // Begin Citation [12]
+      auto theta_new = robot_state_[2] + tw.omega;
+      auto Rad = tw.x / tw.omega;
+      A_mat(0, 2) = Rad * (std::cos(theta_new) - std::cos(robot_state_[2]));
+      A_mat(1, 2) = Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
+        // End Citation
+      robot_state_[0] += Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
+      robot_state_[1] += Rad * (-std::cos(theta_new) + std::cos(robot_state_[2]));
+      robot_state_[2] += tw.omega;
+      robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
+    }
+    /// \todo Add the B matrix for noise
+
+    // Now update the covariance matrix
+    P_mat_ = A_mat * P_mat_ * A_mat.t() + Q_;
+}
+
+void EKF::correct(int id, double r, double phi)
+{
+    int lx_idx, ly_idx;
+
+    if (id_to_index_.count(id) == 0) {
+        if (id_to_index_.size() >= (size_t)num_obs_) {
+            std::cerr << "Warning: too many landmarks, ignoring ID " << id << "\n";
+            return;
+        }
+        int index = id_to_index_.size();
+        id_to_index_[id] = index;
+        lx_idx = 3 + 2*index;
+        ly_idx = lx_idx + 1;
+
+        // Initialize landmark position
+        robot_state_[lx_idx] = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
+        robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
+        landmark_seen_[id] = true;
+    } else {
+        int index = id_to_index_[id];
+        lx_idx = 3 + 2*index;
+        ly_idx = lx_idx + 1;
+    }
+    // Construct the H matrix, map state space to measurement space
+    arma::mat H_mat (2, state_size_, arma::fill::zeros);
+    // Compute distance to each landmark
+
+    if (!landmark_seen_[id]) {
+        // Add landmark to state vector
+      robot_state_[lx_idx] = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
+      robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
+      landmark_seen_[id] = true;
+    }
+
+    auto dx = robot_state_[lx_idx] - robot_state_[0];
+    auto dy = robot_state_[ly_idx] - robot_state_[1];
+    auto dist_squared = dx * dx + dy * dy;
+    auto dist = sqrt(dist_squared);
+    arma::vec z = {r, phi};
+    arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
+    // CITATION Kyuwon Weon
+    H_mat(0, 0) = -dx / dist;
+    H_mat(0, 1) = -dy / dist;
+    H_mat(0, 2) = 0.0;
+    H_mat(1, 0) = dy / dist_squared;
+    H_mat(1, 1) = -dx / dist_squared;
+    H_mat(1, 2) = -1.0;
+    // END CITATION
+
+    // Landmark columns
+    H_mat(0, lx_idx) = dx / dist;
+    H_mat(0, ly_idx) = dy / dist;
+    H_mat(1, lx_idx) = -dy / dist_squared;
+    H_mat(1, ly_idx) = dx / dist_squared;
+
+    // Compute Kalman Gain
+    // arma::mat K_gain {3, 2, arma::fill::zeros}; // Kalman gain
+    arma::mat K_gain = P_mat_ * H_mat.t() * (H_mat * P_mat_ * H_mat.t() + R_).i(); // Kalman gain
+
+    arma::vec innovation = z - z_hat;
+    innovation[1] = turtlelib::normalize_angle(innovation[1]);
+    robot_state_ += K_gain * innovation;
+    robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
+
+    /// \todo Citation Daniel Augustine
+    arma::mat I = arma::eye(state_size_, state_size_);
+    arma::mat IKH = I - K_gain * H_mat;
+    P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
+}
+
+arma::vec EKF::return_pose()
+{
+  return robot_state_;
+}
+
+

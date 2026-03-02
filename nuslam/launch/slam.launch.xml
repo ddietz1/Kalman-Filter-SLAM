@@ -6,12 +6,6 @@
     <choice value="none"/>
   </arg>
 
-  <arg name="cmd_src" default="none" description="Source to control the robot">
-    <choice value="circle"/>
-    <choice value="teleop"/>
-    <choice value="none"/>
-  </arg>
-
   <group if="$(eval '\'$(var robot)\' == \'nusim\'')">
   <!-- Start nuturtle_control, odometry, and nusim-->
   <include file="$(find-pkg-share nusim)/launch/nusim.launch.xml">
@@ -26,7 +20,6 @@
   </node>
 
   <node
-    if="$(eval '\'$(var cmd_src)\' == \'teleop\'')"
     pkg="teleop_twist_keyboard"
     exec="teleop_twist_keyboard"
     launch-prefix="xterm -e">
@@ -44,17 +37,6 @@
     <remap from="joint_states" to="blue/joint_states"/>
     <remap from="nav_msgs" to="blue/nav_msgs"/>
   </node>
-
-  <!-- <node pkg="nuturtle_control" exec="odometry" name="slam_odometry">
-    <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
-    <param name="frequency" value="100"/>
-    <param name="body_id" value="green/base_footprint"/>
-    <param name="odom_id" value="odom"/>
-    <param name="wheel_left" value="green/wheel_left_joint"/>
-    <param name="wheel_right" value="green/wheel_right_joint"/>
-    <remap from="joint_states" to="green/joint_states"/>
-    <remap from="nav_msgs" to="green/nav_msgs"/>
-  </node> -->
 
   <node
     pkg="tf2_ros"
