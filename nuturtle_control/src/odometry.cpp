@@ -60,6 +60,7 @@ public:
   : Node("odometry")
   {
   // Specify parameters
+      // superflous use of this
     this->declare_parameter<std::string>("body_id", "base_footprint");
     this->declare_parameter<std::string>("odom_id", "odom");
     this->declare_parameter<std::string>("wheel_left");

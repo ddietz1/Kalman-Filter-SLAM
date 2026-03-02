@@ -70,7 +70,7 @@ void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
         y_dot_b = 0.0;
     }
     else {
-        // Citation Chat GPT
+        // Citation Chat GPT 
         double R = Vb / omega;
         x_dot_b = R * std::sin(omega);
         y_dot_b = R * (1 - std::cos(omega));
@@ -90,8 +90,9 @@ void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
     phi_ = new_phi;
 }
 
-Wheel_vel turtlelib::DiffDrive::compute_wheel_velocity(const Twist2D tw_b)
+Wheel_vel turtlelib::DiffDrive::compute_wheel_velocity(const Twist2D tw_b) // this doesn't modify the object, it should be a const function
 {
+    // don't leave commented out code in the final version, particularly without a comment explaining why it's commented out
     // // Calculate twist in the wheel frames, apply adjoint
     // Twist2D tw_wr;  // Right wheel
     // tw_wr.omega = tw_b.omega;
@@ -108,12 +109,13 @@ Wheel_vel turtlelib::DiffDrive::compute_wheel_velocity(const Twist2D tw_b)
     // Solve for angular velocity of each wheel
     // No y component due to no slipping constraint
     // EQUATION [1]
-    double phi_dot_r = ((wheel_dist_ / 2) * tw_b.omega + tw_b.x) / wheel_rad_;
+    double phi_dot_r = ((wheel_dist_ / 2) * tw_b.omega + tw_b.x) / wheel_rad_; // use 2.0 instead of 2
     double phi_dot_l = ((-wheel_dist_ / 2) * tw_b.omega + tw_b.x) / wheel_rad_;
 
     return {phi_dot_r, phi_dot_l};
 }
 
+// does not modify anything, should be const
 Twist2D turtlelib::DiffDrive::compute_body_twist(const WheelCoord new_phi)
 {
     // Calculate body twist given new wheel angles
@@ -140,6 +142,7 @@ void turtlelib::DiffDrive::force_config(const Transform2D config)
     configuration_ = config;
 }
 
+// constructors shoudl be delegated. one constructor can call another
 turtlelib::DiffDrive::DiffDrive(WheelCoord wheels, Transform2D configuration, double wheel_rad_, double wheel_dist_)
 : phi_{wheels}, configuration_{configuration}, wheel_rad_{wheel_rad_}, wheel_dist_{wheel_dist_} {}
 

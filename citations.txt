@@ -1,0 +1,8 @@
+Please review the citation guidelines carefully.
+There is a specific format for citations that must be followed.
+
+Your partial citation in diff_drive.cpp
+1. Does not cite a specific number in the citations.txt
+2. Does not delineate the end of where the citation was used
+
+I am interpreting this time as an oversight, but it should be corrected going forward.
