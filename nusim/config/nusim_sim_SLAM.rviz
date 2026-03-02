@@ -8,8 +8,6 @@ Panels:
         - /MarkerArray1/Topic1
         - /MarkerArray1/Namespaces1
         - /MarkerArray2/Topic1
-        - /MarkerArray4
-        - /Path3
       Splitter Ratio: 0.5
     Tree Height: 739
   - Class: rviz_common/Selection
@@ -183,7 +181,7 @@ Visualization Manager:
       Axis: Z
       Channel Name: intensity
       Class: rviz_default_plugins/LaserScan
-      Color: 255; 255; 255
+      Color: 224; 27; 36
       Color Transformer: Intensity
       Decay Time: 0
       Enabled: true

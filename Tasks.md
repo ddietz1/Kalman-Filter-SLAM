@@ -47,7 +47,7 @@ Task F.5
 Task F.6
 Task V.1
 Task V.2
-Task V.3 - idk what a landmark config file is, also I think my setup for robot:=none is off
-Task V.4 - barely
+Task V.3 - Still some issues
+Task V.4
 
 
