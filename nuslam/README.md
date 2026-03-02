@@ -9,4 +9,4 @@ run ros2 launch nuslam slam.launch.xml robot:=nusim
 ```
 
 # Example run using generated LIDAR data
-![SLAM debug screenshot]([https://github.com/ME495-Navigation/slam-ddietz1/issues/3#issue-4010812324](https://private-user-images.githubusercontent.com/107367597/556864741-00c75f60-cc3d-421b-bf1a-63b0a37cfb6a.png)
+![SLAM debug screenshot](https://private-user-images.githubusercontent.com/107367597/556864741-00c75f60-cc3d-421b-bf1a-63b0a37cfb6a.png)
