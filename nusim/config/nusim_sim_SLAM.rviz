@@ -115,7 +115,35 @@ Visualization Manager:
       Frame Timeout: 15
       Frames:
         All Enabled: false
+        blue/base_footprint:
+          Value: true
+        blue/base_link:
+          Value: true
+        blue/base_scan:
+          Value: true
+        blue/caster_back_link:
+          Value: true
+        blue/imu_link:
+          Value: true
+        blue/wheel_left_link:
+          Value: true
+        blue/wheel_right_link:
+          Value: true
+        green/base_footprint:
+          Value: true
+        green/base_link:
+          Value: true
+        green/base_scan:
+          Value: true
+        green/caster_back_link:
+          Value: true
+        green/imu_link:
+          Value: true
+        map:
+          Value: true
         nusim/world:
+          Value: true
+        odom:
           Value: true
         red/base_footprint:
           Value: false
@@ -138,6 +166,28 @@ Visualization Manager:
       Show Names: false
       Tree:
         nusim/world:
+          map:
+            green/base_footprint:
+              green/base_link:
+                green/base_scan:
+                  {}
+                green/caster_back_link:
+                  {}
+                green/imu_link:
+                  {}
+            odom:
+              blue/base_footprint:
+                blue/base_link:
+                  blue/base_scan:
+                    {}
+                  blue/caster_back_link:
+                    {}
+                  blue/imu_link:
+                    {}
+                  blue/wheel_left_link:
+                    {}
+                  blue/wheel_right_link:
+                    {}
           red/base_footprint:
             red/base_link:
               red/base_scan:
@@ -250,6 +300,93 @@ Visualization Manager:
       Use Fixed Frame: true
       Use rainbow: true
       Value: true
+    - Alpha: 1
+      Class: rviz_default_plugins/RobotModel
+      Collision Enabled: false
+      Description File: ""
+      Description Source: Topic
+      Description Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /green/robot_description
+      Enabled: true
+      Links:
+        All Links Enabled: true
+        Expand Joint Details: false
+        Expand Link Details: false
+        Expand Tree: false
+        Link Tree Style: Links in Alphabetic Order
+        base_footprint:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        base_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        base_scan:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        caster_back_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        imu_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        wheel_left_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        wheel_right_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+      Mass Properties:
+        Inertia: false
+        Mass: false
+      Name: RobotModel
+      TF Prefix: green
+      Update Interval: 0
+      Value: true
+      Visual Enabled: true
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz_default_plugins/Path
+      Color: 25; 255; 0
+      Enabled: true
+      Head Diameter: 0.30000001192092896
+      Head Length: 0.20000000298023224
+      Length: 0.30000001192092896
+      Line Style: Lines
+      Line Width: 0.029999999329447746
+      Name: Path
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Radius: 0.029999999329447746
+      Shaft Diameter: 0.10000000149011612
+      Shaft Length: 0.10000000149011612
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /slam/path
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -296,7 +433,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 9.097384452819824
+      Distance: 6.796015739440918
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -311,10 +448,10 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.5903977155685425
+      Pitch: 0.5503976941108704
       Target Frame: <Fixed Frame>
       Value: Orbit (rviz)
-      Yaw: 0.020399831235408783
+      Yaw: 0.030399810522794724
     Saved: ~
 Window Geometry:
   Displays:
