@@ -22,6 +22,8 @@ public:
     void predict(const Twist2D tw);
 
     void correct(int id, double r, double phi);
+
+    arma::vec return_pose();
 private:
     int state_size_;
     double Q_val;

@@ -383,6 +383,7 @@ private:
       arr_.markers.push_back(m);
 
       EKF_->correct(id, r, phi);
+      robot_state_ = EKF_->return_pose();
     }
     landmark_pub_->publish(arr_);
     // Clear to keep duplicates out
@@ -403,6 +404,7 @@ private:
 
     // Predict EKF
     EKF_->predict(tw);
+    robot_state_ = EKF_->return_pose();
 
     bot_.update_config(phi);
     Transform2D new_config = bot_.track_bot_config();

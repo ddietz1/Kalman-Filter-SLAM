@@ -144,4 +144,9 @@ void EKF::correct(int id, double r, double phi)
     P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
 }
 
+arma::vec EKF::return_pose()
+{
+  return robot_state_;
+}
+
 
