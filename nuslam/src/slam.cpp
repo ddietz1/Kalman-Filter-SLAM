@@ -10,6 +10,7 @@
 #include "diff_drive.hpp"
 #include "geometry2d.hpp"
 #include "angle.hpp"
+#include "nuslam/EKF.hpp"
 
 #include "tf2_ros/transform_broadcaster.h"
 #include "sensor_msgs/msg/joint_state.hpp"
@@ -52,7 +53,6 @@ public:
     this->declare_parameter<double>("track_width");
     this->declare_parameter<double>("wheel_radius");
 
-    this->declare_parameter<double>("P_0", 0.01); // Initial Process Noise covariance
     this->declare_parameter<double>("Q", 0.01); // Process noise
     this->declare_parameter<double>("R", 0.01); // sensor noise, these are independent
 
@@ -77,7 +77,6 @@ public:
       throw;
     }
 
-    P_0_ = this->get_parameter("P_0").as_double();
     Q_val = this->get_parameter("Q").as_double();
     R_val = this->get_parameter("R").as_double();
 
@@ -133,7 +132,6 @@ public:
 
     // Create 2x2 ID matrix for R
     R_ = arma::eye(2, 2) * R_val;
-    /// \todo initialize this as a diagonal with P_0_?
 
     // Set initial pose in the state vector
     robot_state_[0] = x0_;
@@ -142,6 +140,10 @@ public:
 
     // Create Diff Drive object
     bot_ = DiffDrive{{0.0, 0.0}, {{x0_, y0_}, theta0_}, wheel_rad_, track_width_};
+
+    // Create an EKF object
+    Transform2D T{{x0_, y0_}, theta0_};
+    EKF_ = std::make_unique<EKF>(T, state_size, Q_val, R_val, num_landmarks);
   }
 
 private:
@@ -159,6 +161,7 @@ private:
   uint64_t timestep_;
 
   DiffDrive bot_{{0.0, 0.0}, {{0.0, 0.0}, 0.0}, 0.0, 0.0};
+  std::unique_ptr<EKF> EKF_;
   double Hz_{};
   double x0_{};
   double y0_{};
@@ -168,14 +171,13 @@ private:
   int num_landmarks{};
   int state_size{};
   bool firstrun_ = true;
-  std::unordered_map<int, bool> landmark_seen_;
+//   std::unordered_map<int, bool> landmark_seen_;
 
   visualization_msgs::msg::MarkerArray arr_;
   double obs_rad;
   double obs_height;
 
   // Noise variables
-  double P_0_{};
   double Q_val{};
   double R_val{};
   arma::mat Q_;
@@ -187,114 +189,101 @@ private:
   // Intialize state vector and matrices
   arma::vec robot_state_;
   arma::mat P_mat_;
-  arma::mat B_mat_ {state_size, state_size, arma::fill::zeros};
 
   // Path and odom variables
   std::vector<geometry_msgs::msg::PoseStamped> slam_poses_;
 
   void timer_callback()
   {
-    // auto current_time = this->get_clock()->now();
-    // std_msgs::msg::UInt64 msg;
-    // msg.data = timestep_++;
-    // publisher_->publish(msg);
-    // RCLCPP_INFO(this->get_logger(), "P_mat: %llu", (unsigned long long)P_mat_.size());
-    // RCLCPP_INFO(this->get_logger(), "B_mat: %llu", (unsigned long long)B_mat_.size());
     mapToOdom();
   }
 
   /// \brief Updates the state vector and covariance matrix predictions
   /// \param twist The twist of the robot at this time
-  void predict(const Twist2D tw)
-  {
-    bool zero_angle = false;
+//   void predict(const Twist2D tw)
+//   {
+//     bool zero_angle = false;
 
-    // Check if the Twist is zero
-    if (almost_equal(tw.x, 0.0) && almost_equal(tw.omega, 0.0)) {
-      return;
-    }
-    // Check if new theta is zero
-    if (almost_equal(tw.omega, 0.0)) {
-      zero_angle = true;
-    }
+//     // Check if the Twist is zero
+//     if (almost_equal(tw.x, 0.0) && almost_equal(tw.omega, 0.0)) {
+//       return;
+//     }
+//     // Check if new theta is zero
+//     if (almost_equal(tw.omega, 0.0)) {
+//       zero_angle = true;
+//     }
 
-    // Create linear A matrix
-    arma::mat A_mat = arma::eye(state_size, state_size);
-    if (zero_angle) {
-      A_mat(0, 2) = -tw.x * std::cos(robot_state_[2]);
-      A_mat(1, 2) = tw.x * std::sin(robot_state_[2]);
-      robot_state_[0] += tw.x * std::cos(robot_state_[2]);
-      robot_state_[1] += tw.x * std::sin(robot_state_[2]);
-    } else {
-        // Begin Citation [12]
-      auto theta_new = robot_state_[2] + tw.omega;
-      auto Rad = tw.x / tw.omega;
-      A_mat(0, 2) = Rad * (std::cos(theta_new) - std::cos(robot_state_[2]));
-      A_mat(1, 2) = Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
-        // End Citation
-      robot_state_[0] += Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
-      robot_state_[1] += Rad * (-std::cos(theta_new) + std::cos(robot_state_[2]));
-      robot_state_[2] += tw.omega;
-      robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
-    }
-    /// \todo Add the B matrix for noise
+//     // Create linear A matrix
+//     arma::mat A_mat = arma::eye(state_size, state_size);
+//     if (zero_angle) {
+//       A_mat(0, 2) = -tw.x * std::cos(robot_state_[2]);
+//       A_mat(1, 2) = tw.x * std::sin(robot_state_[2]);
+//       robot_state_[0] += tw.x * std::cos(robot_state_[2]);
+//       robot_state_[1] += tw.x * std::sin(robot_state_[2]);
+//     } else {
+//         // Begin Citation [12]
+//       auto theta_new = robot_state_[2] + tw.omega;
+//       auto Rad = tw.x / tw.omega;
+//       A_mat(0, 2) = Rad * (std::cos(theta_new) - std::cos(robot_state_[2]));
+//       A_mat(1, 2) = Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
+//         // End Citation
+//       robot_state_[0] += Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
+//       robot_state_[1] += Rad * (-std::cos(theta_new) + std::cos(robot_state_[2]));
+//       robot_state_[2] += tw.omega;
+//       robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
+//     }
+//     /// \todo Add the B matrix for noise
 
-    // Now update the covariance matrix
-    P_mat_ = A_mat * P_mat_ * A_mat.t() + Q_;
-  }
+//     // Now update the covariance matrix
+//     P_mat_ = A_mat * P_mat_ * A_mat.t() + Q_;
+//   }
 
   /// \brief Compute Kalman gain, state, and error covariance estamates
-  void correct(int id, double r, double phi)
-  {
-    // Get landmark index in state vector
-    int lx_idx = 3 + 2 * id;
-    int ly_idx = 3 + 2 * id + 1;
-    // Construct the H matrix, map state space to measurement space
-    arma::mat H_mat {2, state_size, arma::fill::zeros};
-    // Compute distance to each landmark
-
-    if (!landmark_seen_[id]) {
-        // Add landmark to state vector
-      robot_state_[lx_idx] = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
-      robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
-      landmark_seen_[id] = true;
-    }
-
-    auto dx = robot_state_[lx_idx] - robot_state_[0];
-    auto dy = robot_state_[ly_idx] - robot_state_[1];
-    auto dist_squared = dx * dx + dy * dy;
-    auto dist = sqrt(dist_squared);
-    arma::vec z = {r, phi};
-    arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
-    // CITATION Kyuwon Weon
-    H_mat(0, 0) = -dx / dist;
-    H_mat(0, 1) = -dy / dist;
-    H_mat(0, 2) = 0.0;
-    H_mat(1, 0) = dy / dist_squared;
-    H_mat(1, 1) = -dx / dist_squared;
-    H_mat(1, 2) = -1.0;
-    // END CITATION
-
-    // Landmark columns
-    H_mat(0, lx_idx) = dx / dist;
-    H_mat(0, ly_idx) = dy / dist;
-    H_mat(1, lx_idx) = -dy / dist_squared;
-    H_mat(1, ly_idx) = dx / dist_squared;
-
-    // Compute Kalman Gain
-    // arma::mat K_gain {3, 2, arma::fill::zeros}; // Kalman gain
-    arma::mat K_gain = P_mat_ * H_mat.t() * (H_mat * P_mat_ * H_mat.t() + R_).i(); // Kalman gain
-
-    arma::vec innovation = z - z_hat;
-    innovation[1] = turtlelib::normalize_angle(innovation[1]);
-    robot_state_ += K_gain * innovation;
-    robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
-
-    /// \todo Citation Daniel Augustine
-    arma::mat I = arma::eye(state_size, state_size);
-    arma::mat IKH = I - K_gain * H_mat;
-    P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
-  }
+//   void correct(int id, double r, double phi)
+//   {
+//     // Get landmark index in state vector
+//     int lx_idx = 3 + 2 * id;
+//     int ly_idx = 3 + 2 * id + 1;
+//     // Construct the H matrix, map state space to measurement space
+//     arma::mat H_mat (2, state_size, arma::fill::zeros);
+//     // Compute distance to each landmark
+//     if (!landmark_seen_[id]) {
+//         // Add landmark to state vector
+//       robot_state_[lx_idx] = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
+//       robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
+//       landmark_seen_[id] = true;
+//     }
+//     auto dx = robot_state_[lx_idx] - robot_state_[0];
+//     auto dy = robot_state_[ly_idx] - robot_state_[1];
+//     auto dist_squared = dx * dx + dy * dy;
+//     auto dist = sqrt(dist_squared);
+//     arma::vec z = {r, phi};
+//     arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
+//     // CITATION Kyuwon Weon
+//     H_mat(0, 0) = -dx / dist;
+//     H_mat(0, 1) = -dy / dist;
+//     H_mat(0, 2) = 0.0;
+//     H_mat(1, 0) = dy / dist_squared;
+//     H_mat(1, 1) = -dx / dist_squared;
+//     H_mat(1, 2) = -1.0;
+//     // END CITATION
+//     // Landmark columns
+//     H_mat(0, lx_idx) = dx / dist;
+//     H_mat(0, ly_idx) = dy / dist;
+//     H_mat(1, lx_idx) = -dy / dist_squared;
+//     H_mat(1, ly_idx) = dx / dist_squared;
+//     // Compute Kalman Gain
+//     // arma::mat K_gain {3, 2, arma::fill::zeros}; // Kalman gain
+//     arma::mat K_gain = P_mat_ * H_mat.t() * (H_mat * P_mat_ * H_mat.t() + R_).i(); // Kalman gain
+//     arma::vec innovation = z - z_hat;
+//     innovation[1] = turtlelib::normalize_angle(innovation[1]);
+//     robot_state_ += K_gain * innovation;
+//     robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
+//     /// \todo Citation Daniel Augustine
+//     arma::mat I = arma::eye(state_size, state_size);
+//     arma::mat IKH = I - K_gain * H_mat;
+//     P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
+//   }
 
   void mapToOdom()
   {
@@ -373,8 +362,8 @@ private:
         // {
 
         // }
-      int lx_idx = 3 + 2 * i;
-      int ly_idx = 3 + 2 * i + 1;
+      int lx_idx = 3 + 2 * id;
+      int ly_idx = 3 + 2 * id + 1;
       visualization_msgs::msg::Marker m;
       m.header.frame_id = "map";
       m.header.stamp = this->get_clock()->now();
@@ -393,7 +382,7 @@ private:
       m.color.a = 1.0;
       arr_.markers.push_back(m);
 
-      correct(id, r, phi);
+      EKF_->correct(id, r, phi);
     }
     landmark_pub_->publish(arr_);
     // Clear to keep duplicates out
@@ -413,7 +402,7 @@ private:
     Twist2D tw = bot_.compute_body_twist(phi);
 
     // Predict EKF
-    predict(tw);
+    EKF_->predict(tw);
 
     bot_.update_config(phi);
     Transform2D new_config = bot_.track_bot_config();

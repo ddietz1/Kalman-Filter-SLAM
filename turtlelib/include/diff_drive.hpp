@@ -1,6 +1,6 @@
 /// \file 
 /// \brief Kinematics of a differential drive robot
-
+#pragma once
 #include<iosfwd>
 #include"geometry2d.hpp"
 #include"se2d.hpp"

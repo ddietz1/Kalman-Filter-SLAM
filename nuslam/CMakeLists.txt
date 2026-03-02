@@ -20,7 +20,7 @@ find_package(turtlelib REQUIRED)
 find_package(nuturtlebot_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 
-add_executable(nuslam src/slam.cpp)
+add_executable(nuslam src/slam.cpp src/EKF.cpp)
 
 # target_link_libraries(nuslam
 #   ${ARMADILLO_LIBRARIES}
@@ -43,6 +43,8 @@ target_link_libraries(
 
 target_include_directories(nuslam PUBLIC
   ${ARMADILLO_INCLUDE_DIRS}
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
 )
 
 install(TARGETS nuslam DESTINATION lib/${PROJECT_NAME})
@@ -51,6 +53,9 @@ install(DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}
 )
 install(DIRECTORY config
+  DESTINATION share/${PROJECT_NAME}
+)
+install(DIRECTORY include
   DESTINATION share/${PROJECT_NAME}
 )
 
