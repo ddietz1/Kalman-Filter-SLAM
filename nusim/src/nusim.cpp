@@ -448,7 +448,7 @@ private:
       double y = obstacle_y[i] - y0_;
 
       visualization_msgs::msg::Marker marker;
-      marker.header.frame_id = "red/base_footprint";  /// \todo change to red base_footprint
+      marker.header.frame_id = "red/base_footprint";
       marker.ns = "fake_sensor_data";
       marker.id = static_cast<int>(i);
       marker.header.stamp = rclcpp::Time(0);
