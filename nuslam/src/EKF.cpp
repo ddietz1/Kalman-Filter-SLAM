@@ -68,7 +68,7 @@ void EKF::predict(const Twist2D tw)
     robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
   }
 
-    // Now update the covariance matrix
+  // Update the covariance matrix
   P_mat_ = A_mat * P_mat_ * A_mat.t() + Q_;
 }
 
@@ -97,7 +97,6 @@ void EKF::correct(int id, double r, double phi)
   }
     // Construct the H matrix, map state space to measurement space
   arma::mat H_mat (2, state_size_, arma::fill::zeros);
-    // Compute distance to each landmark
 
   if (!landmark_seen_[id]) {
         // Add landmark to state vector
@@ -106,29 +105,30 @@ void EKF::correct(int id, double r, double phi)
     landmark_seen_[id] = true;
   }
 
+  // Compute distance to each landmark
   auto dx = robot_state_[lx_idx] - robot_state_[0];
   auto dy = robot_state_[ly_idx] - robot_state_[1];
   auto dist_squared = dx * dx + dy * dy;
   auto dist = sqrt(dist_squared);
   arma::vec z = {r, phi};
   arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
-    // CITATION [14]
+  // CITATION [14]
   H_mat(0, 0) = -dx / dist;
   H_mat(0, 1) = -dy / dist;
   H_mat(0, 2) = 0.0;
   H_mat(1, 0) = dy / dist_squared;
   H_mat(1, 1) = -dx / dist_squared;
   H_mat(1, 2) = -1.0;
-    // END CITATION
 
-    // Landmark columns
+  // Landmark columns
   H_mat(0, lx_idx) = dx / dist;
   H_mat(0, ly_idx) = dy / dist;
   H_mat(1, lx_idx) = -dy / dist_squared;
   H_mat(1, ly_idx) = dx / dist_squared;
+  // END CITATION
 
-    // Compute Kalman Gain
-    // arma::mat K_gain {3, 2, arma::fill::zeros}; // Kalman gain
+  // Compute Kalman Gain
+  // arma::mat K_gain {3, 2, arma::fill::zeros}; // Kalman gain
   arma::mat K_gain = P_mat_ * H_mat.t() * (H_mat * P_mat_ * H_mat.t() + R_).i();   // Kalman gain
 
   arma::vec innovation = z - z_hat;
@@ -136,10 +136,11 @@ void EKF::correct(int id, double r, double phi)
   robot_state_ += K_gain * innovation;
   robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
 
-    // CITATION [15]
+  // CITATION [15]
   arma::mat I = arma::eye(state_size_, state_size_);
   arma::mat IKH = I - K_gain * H_mat;
   P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
+  // END CITATION
 }
 
 arma::vec EKF::return_pose()

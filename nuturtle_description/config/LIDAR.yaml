@@ -1,0 +1,8 @@
+/**:
+  ros__parameters:
+    max_range: 1.0
+    min_range: 0.12
+    angle_increment: 1
+    noise_level: 0.01
+    sampling_rate: 1800
+    resolution: 1.0

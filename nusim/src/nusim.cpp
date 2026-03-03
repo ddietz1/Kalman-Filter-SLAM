@@ -107,7 +107,8 @@ public:
 
     this->declare_parameter<double>("obstacles.r", 0.1);
     this->declare_parameter<double>("obstacles.z", 0.25);
-    this->declare_parameter<std::vector<double>>("obstacles.x", std::vector<double>{0.5, 2.0, 3.0});
+    this->declare_parameter<std::vector<double>>("obstacles.x",
+      std::vector<double>{0.5, 2.0, 3.0});
     this->declare_parameter<std::vector<double>>("obstacles.y",
       std::vector<double>{-0.5, 2.0, -3.0});
     this->declare_parameter<double>("motor_cmd_per_rad_sec", 0.024);
@@ -122,7 +123,7 @@ public:
     this->declare_parameter<double>("base_footprint_offset", -0.064);
 
     // LIDAR declare parameters
-    this->declare_parameter<double>("max_range", 3.5); // 3500 mms
+    this->declare_parameter<double>("max_range", 1.0); // 3500 mms
     this->declare_parameter<double>("min_range", 0.12); //120 mms
     this->declare_parameter<int>("angle_increment", 1); // 1 degree
     this->declare_parameter<int>("sampling_rate", 1800); // 1.8 kHz

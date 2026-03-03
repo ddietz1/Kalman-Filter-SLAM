@@ -99,13 +99,15 @@ public:
     this->declare_parameter<double>("R", 0.01); // sensor noise, these are independent
 
     // Get parameters
-    Hz_ = this->get_parameter("rate").as_double();
+    Hz_ =           this->get_parameter("rate").as_double();
     num_landmarks = this->get_parameter("num_landmarks").as_int();
-    obs_rad = this->get_parameter("obstacles.r").as_double();
-    obs_height = this->get_parameter("obstacles.z").as_double();
-    x0_ = this->get_parameter("x0").as_double();
-    y0_ = this->get_parameter("y0").as_double();
-    theta0_ = this->get_parameter("theta0").as_double();
+    obs_rad =       this->get_parameter("obstacles.r").as_double();
+    obs_height =    this->get_parameter("obstacles.z").as_double();
+    x0_ =           this->get_parameter("x0").as_double();
+    y0_ =           this->get_parameter("y0").as_double();
+    theta0_ =       this->get_parameter("theta0").as_double();
+    Q_val =         this->get_parameter("Q").as_double();
+    R_val =         this->get_parameter("R").as_double();
 
     try {
       wheel_rad_ = this->get_parameter("wheel_radius").as_double();
@@ -115,9 +117,6 @@ public:
       rclcpp::shutdown();
       throw;
     }
-
-    Q_val = this->get_parameter("Q").as_double();
-    R_val = this->get_parameter("R").as_double();
 
     // Create publishers
     slam_path_pub_ = this->create_publisher<nav_msgs::msg::Path>("slam/path", 10);
@@ -279,8 +278,8 @@ private:
       auto r = sqrt((mx * mx) + (my * my));
       auto phi = atan2(my, mx);
 
-        // Update landmark vector
-        // Get marker id
+      // Update landmark vector
+      // Get marker id
       auto id = marker.id;
       int lx_idx = 3 + 2 * id;
       int ly_idx = 3 + 2 * id + 1;
