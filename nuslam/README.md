@@ -7,7 +7,7 @@ Start the launch file:
 ```bash
 run ros2 launch nuslam slam.launch.xml robot:=nusim
 ```
-As you can see below, the behavior of the SLAM estimation is very dependent on the noise values present in the system. Below are two scenarios, the first has minimal noise inputs for the LIDAR, 
+As you can see below, the behavior of the SLAM estimation is very dependent on the noise values present in the system. Below are two scenarios, the first has minimal noise inputs for the LIDAR, slip, and has a max range of 3.5 meters for the LIDAR. In the second I place the obstacles closer together, reduce the max range to 1 meter, and add significantly more slip, LIDAR, and input noise.
 # Example run with minimal noise input.
 <img width="1257" height="880" alt="556864741-00c75f60-cc3d-421b-bf1a-63b0a37cfb6a" src="https://github.com/user-attachments/assets/93637b95-3dc5-4d97-b7ad-6a0f1c6152c4" />
 
