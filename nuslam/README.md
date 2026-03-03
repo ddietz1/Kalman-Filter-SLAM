@@ -7,6 +7,9 @@ Start the launch file:
 ```bash
 run ros2 launch nuslam slam.launch.xml robot:=nusim
 ```
-
-# Example run using generated LIDAR data
+As you can see below, the behavior of the SLAM estimation is very dependent on the noise values present in the system. Below are two scenarios, the first has minimal noise inputs for the LIDAR, 
+# Example run with minimal noise input.
 <img width="1257" height="880" alt="556864741-00c75f60-cc3d-421b-bf1a-63b0a37cfb6a" src="https://github.com/user-attachments/assets/93637b95-3dc5-4d97-b7ad-6a0f1c6152c4" />
+
+# Example run with more noise input.
+<img width="1262" height="874" alt="557702014-32cb42a1-64a7-4121-8bcd-47d03e84266b" src="https://github.com/user-attachments/assets/8b609052-4a3b-475b-a5b7-6f38445ec3a2" />
