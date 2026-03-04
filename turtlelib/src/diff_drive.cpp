@@ -63,7 +63,7 @@ void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
         y_dot_b = 0.0;
     }
     else {
-        // Citation Chat GPT
+    // Citation [5]
         double R = Vb / omega;
         x_dot_b = R * std::sin(omega);
         y_dot_b = R * (1 - std::cos(omega));
@@ -85,16 +85,6 @@ void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
 
 Wheel_vel turtlelib::DiffDrive::compute_wheel_velocity(const Twist2D tw_b)
 {
-    // // Calculate twist in the wheel frames, apply adjoint
-    // Twist2D tw_wr;  // Right wheel
-    // tw_wr.omega = tw_b.omega;
-    // tw_wr.x = tw_b.x + (wheel_dist_ / 2) * tw_b.omega;
-    // tw_wr.y = tw_b.y;
-
-    // Twist2D tw_wl;  // Left wheel
-    // tw_wl.omega = tw_b.omega;
-    // tw_wl.x = tw_b.x - (wheel_dist_ / 2) * tw_b.omega;
-    // tw_wl.y = tw_b.y;
     if (tw_b.y > 1e-6)
     {throw std::invalid_argument("No wheel velocities can satisfy this twist without slipping");}
 
