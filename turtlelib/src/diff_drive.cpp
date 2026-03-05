@@ -63,7 +63,7 @@ void turtlelib::DiffDrive::update_config(const WheelCoord new_phi)
         y_dot_b = 0.0;
     }
     else {
-    // Citation [5]
+    // CITATION [17]
         double R = Vb / omega;
         x_dot_b = R * std::sin(omega);
         y_dot_b = R * (1 - std::cos(omega));

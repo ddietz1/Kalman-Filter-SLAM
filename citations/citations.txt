@@ -4,16 +4,16 @@
 [3] Chat GPT. OpenAI. Used on 01/18/2026. Transcript is in https://chatgpt.com/share/696f2aa7-c600-8002-b472-e128ad4c3e76 and https://chatgpt.com/share/696f2abd-ebc4-8002-9b75-1cad6af8403e 
 [4] Chat GPT. OpenAI. Used on 01/15/2026. Transcript is in https://chatgpt.com/share/696f2a70-953c-8002-bd9c-26505fce3906 
 HW 2
-[5] ChatGPT. OpenAI. Used on 2/10/2026. Transcript is in https://chatgpt.com/share/69a8b124-4b24-8002-a242-f5dee6dc9711 Context: Discussion about differential drive kinematics.
-[6] https://chatgpt.com/share/6988c8e4-f668-8002-a938-d01132016f3e - launch file for circle test
+[5] https://chatgpt.com/share/6988c8e4-f668-8002-a938-d01132016f3e - launch file for circle test
 [6] https://claude.ai/share/d9387d3d-a764-4af9-bbc3-bbf26198d4ca - for circle.cpp
-[8] Greg Aiosa
-[9] ChatGPT. OpenAI. Used on 02/1/2026. Transcript is in https://chatgpt.com/share/6989dc7d-8360-8002-8a86-236c0bda8037 General assistance from ChatGPT(fixing build errors etc...)
-[10] Theo Coulson
-[11] Youtube-Detailed and Correct Derivation of Kinematics Equations of Differential Drive Mobile Robot. Used on 1/28/26. https://www.youtube.com/watch?v=YxuJFQZh94Q. Used for better understanding of diff drive kinematics and equations.
-[12] Claude. Anthropic. Used on 2/26/2026. Transcript is in https://claude.ai/share/af245087-658e-4099-b40c-10a901c20566 Context: Used for debugging collision detection and tf tree issues.
-[13] ChatGPT. OpenAI. Used on 3/1/2026. Transcript is in https://chatgpt.com/share/69a49ffc-675c-8002-bee1-8de8bb14525a Context: Used for A matrix constuction in the EKF predict step.
-[14] Automaticaddison.com. Used on 3/1/2026. Website URL is https://automaticaddison.com/extended-kalman-filter-ekf-with-python-code-example/ Context: Used for better understanding of Matrices(specifically the H measurement matrix)
-[15] Kyuwon Weon. Context: Assistance with Matrix H for EKF.
-[16] Daniel Augustine. Context: Assitance with a different approach to calculating covariance matrix.
-[17] Amber Handal. Context: Assistance with some transform math.
+[7] Greg Aiosa
+[8] ChatGPT. OpenAI. Used on 02/1/2026. Transcript is in https://chatgpt.com/share/6989dc7d-8360-8002-8a86-236c0bda8037 General assistance from ChatGPT(fixing build errors etc...)
+[9] Theo Coulson
+[10] Youtube-Detailed and Correct Derivation of Kinematics Equations of Differential Drive Mobile Robot. Used on 1/28/26. https://www.youtube.com/watch?v=YxuJFQZh94Q. Used for better understanding of diff drive kinematics and equations.
+[11] Claude. Anthropic. Used on 2/26/2026. Transcript is in https://claude.ai/share/af245087-658e-4099-b40c-10a901c20566 Context: Used for debugging collision detection and tf tree issues.
+[12] ChatGPT. OpenAI. Used on 3/1/2026. Transcript is in https://chatgpt.com/share/69a49ffc-675c-8002-bee1-8de8bb14525a Context: Used for A matrix constuction in the EKF predict step.
+[13] Automaticaddison.com. Used on 3/1/2026. Website URL is https://automaticaddison.com/extended-kalman-filter-ekf-with-python-code-example/ Context: Used for better understanding of Matrices(specifically the H measurement matrix)
+[14] Kyuwon Weon. Context: Assistance with Matrix H for EKF.
+[15] Daniel Augustine. Context: Assitance with a different approach to calculating covariance matrix.
+[16] Amber Handal. Context: Assistance with some transform math.
+[17] ChatGPT. OpenAI. Used on 2/10/2026. Transcript is in https://chatgpt.com/share/69a8b124-4b24-8002-a242-f5dee6dc9711 Context: Discussion about differential drive kinematics.

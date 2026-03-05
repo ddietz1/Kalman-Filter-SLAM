@@ -56,12 +56,12 @@ void EKF::predict(const Twist2D tw)
     robot_state_[0] += tw.x * std::cos(robot_state_[2]);
     robot_state_[1] += tw.x * std::sin(robot_state_[2]);
   } else {
-        // Begin Citation [12]
+    // CITATION [12]
     auto theta_new = robot_state_[2] + tw.omega;
     auto Rad = tw.x / tw.omega;
     A_mat(0, 2) = Rad * (std::cos(theta_new) - std::cos(robot_state_[2]));
     A_mat(1, 2) = Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
-        // End Citation
+    // End Citation
     robot_state_[0] += Rad * (std::sin(theta_new) - std::sin(robot_state_[2]));
     robot_state_[1] += Rad * (-std::cos(theta_new) + std::cos(robot_state_[2]));
     robot_state_[2] += tw.omega;
