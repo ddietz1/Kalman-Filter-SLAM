@@ -22,6 +22,8 @@ find_package(nav_msgs REQUIRED)
 
 add_executable(nuslam src/slam.cpp src/EKF.cpp)
 
+add_executable(landmarks src/landmarks.cpp)
+
 # target_link_libraries(nuslam
 #   ${ARMADILLO_LIBRARIES}
 # )
@@ -41,13 +43,34 @@ target_link_libraries(
   turtlelib::turtlelib
 )
 
+target_link_libraries(
+  landmarks PUBLIC rclcpp::rclcpp ${std_msgs_TARGETS}
+  ${ARMADILLO_LIBRARIES}
+  ${std_srvs_TARGETS}
+  ${visualization_msgs_TARGETS}
+  ${geometry_msgs_TARGETS}
+  ${tf2_TARGETS}
+  ${tf2_ros_TARGETS}
+  ${tf2_geometry_msgs_TARGETS}
+  ${nuturtlebot_msgs_TARGETS}
+  ${nav_msgs_TARGETS}
+  turtlelib::turtlelib
+)
+
 target_include_directories(nuslam PUBLIC
   ${ARMADILLO_INCLUDE_DIRS}
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
 )
 
+target_include_directories(landmarks PUBLIC
+  ${ARMADILLO_INCLUDE_DIRS}
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
+
 install(TARGETS nuslam DESTINATION lib/${PROJECT_NAME})
+install(TARGETS landmarks DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}
