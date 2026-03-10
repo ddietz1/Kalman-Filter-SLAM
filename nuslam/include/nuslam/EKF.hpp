@@ -34,6 +34,8 @@ public:
   /// \brief Function for returning the current robot pose
   arma::vec return_pose();
 
+  std::vector<double> landmark_pos(const int j);
+
 private:
   int state_size_;
   double Q_val;
