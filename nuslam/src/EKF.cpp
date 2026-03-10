@@ -129,6 +129,8 @@ void EKF::correct(int id, double r, double phi)
 
   // Compute Kalman Gain
   // arma::mat K_gain {3, 2, arma::fill::zeros}; // Kalman gain
+  /// \todo This is too computationally expensive, switch this out for a class
+  /// That only calculates the sections of the matrix that are non zero
   arma::mat K_gain = P_mat_ * H_mat.t() * (H_mat * P_mat_ * H_mat.t() + R_).i();   // Kalman gain
 
   arma::vec innovation = z - z_hat;
@@ -147,3 +149,8 @@ arma::vec EKF::return_pose()
 {
   return robot_state_;
 }
+
+// double EKF::landmark_pos()
+// {
+
+// }
