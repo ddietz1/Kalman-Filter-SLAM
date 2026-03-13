@@ -4,8 +4,8 @@
 [3] Chat GPT. OpenAI. Used on 01/18/2026. Transcript is in https://chatgpt.com/share/696f2aa7-c600-8002-b472-e128ad4c3e76 and https://chatgpt.com/share/696f2abd-ebc4-8002-9b75-1cad6af8403e 
 [4] Chat GPT. OpenAI. Used on 01/15/2026. Transcript is in https://chatgpt.com/share/696f2a70-953c-8002-bd9c-26505fce3906 
 HW 2
-[5] https://chatgpt.com/share/6988c8e4-f668-8002-a938-d01132016f3e - launch file for circle test
-[6] https://claude.ai/share/d9387d3d-a764-4af9-bbc3-bbf26198d4ca - for circle.cpp
+[5] Claude. Anthropic. Used on 2/3/2026. Transcript is in https://chatgpt.com/share/6988c8e4-f668-8002-a938-d01132016f3e - launch file for circle test
+[6] Claude. Anthropic. Used on 2/2/2026. Transcript is in https://claude.ai/share/d9387d3d-a764-4af9-bbc3-bbf26198d4ca - for circle.cpp
 [7] Greg Aiosa
 [8] ChatGPT. OpenAI. Used on 02/1/2026. Transcript is in https://chatgpt.com/share/6989dc7d-8360-8002-8a86-236c0bda8037 General assistance from ChatGPT(fixing build errors etc...)
 [9] Theo Coulson
@@ -17,3 +17,4 @@ HW 2
 [15] Daniel Augustine. Context: Assitance with a different approach to calculating covariance matrix.
 [16] Amber Handal. Context: Assistance with some transform math.
 [17] ChatGPT. OpenAI. Used on 2/10/2026. Transcript is in https://chatgpt.com/share/69a8b124-4b24-8002-a242-f5dee6dc9711 Context: Discussion about differential drive kinematics.
+[18] GeeksforGeeks website. Used on 03/13/2026. https://www.geeksforgeeks.org/cpp/cpp-program-to-find-the-standard-deviation-of-array-elements/
