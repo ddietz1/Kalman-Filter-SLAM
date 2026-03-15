@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <numeric>
+#include <armadillo>
 
 #include "rclcpp/rclcpp.hpp"
 #include "diff_drive.hpp"
@@ -122,25 +123,26 @@ private:
     last_point_ = distances[i];
     }
     
-  RCLCPP_INFO(this->get_logger(), "cluster is of size: %d", clustered_landmarks_[0].size());
-  RCLCPP_INFO(this->get_logger(), "cluster is of size: %d", clustered_landmarks_[1].size());
-  RCLCPP_INFO(this->get_logger(), "cluster is of size: %d", clustered_landmarks_[2].size());
+  RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[0].size());
+  RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[1].size());
+  RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[2].size());
   clear_bad_clusters(clustered_landmarks_);
-  for (int i = 0; i < clustered_landmarks_.size(); ++i)
+  for (size_t i = 0; i < clustered_landmarks_.size(); ++i)
   {
     create_points(clustered_landmarks_[i], i);
   }
 
-  for (int i = 0; i < clustered_points_.size(); ++i)
+  for (size_t i = 0; i < clustered_points_.size(); ++i)
   {
     if (clustered_points_[i].size() < 1)
     {
       continue;
     }
-    auto circle = compute_cluster(clustered_points_[i]); 
+    auto circle = is_Circle(clustered_points_[i]); 
     if (circle)
     {
       RCLCPP_INFO(this->get_logger(), "This is a circle");
+      computeCircle(clustered_points_[i]);
     }
     else
     {
@@ -149,6 +151,82 @@ private:
   }
   }
 
+  // Circle Fitting Algorithm
+  void computeCircle(std::vector<Point2D> clustered_points)
+  {
+    // First find the mean of the x and y coordinates of the point cloud
+    std::vector<double> x_vals;
+    std::vector<double> y_vals;
+    std::vector<double> x_shifted;
+    std::vector<double> y_shifted;
+    for (size_t i = 0; i < clustered_points.size(); i++)
+    {
+      x_vals.push_back(clustered_points[i].x);
+      y_vals.push_back(clustered_points[i].y);
+    }
+    auto x_bar = calculateMean(x_vals);
+    auto y_bar = calculateMean(y_vals);
+
+    std::vector<double> z_vals;
+    // Shift the coordinates so that the centroid is at the origin and compute zi
+    for (size_t i = 0; i < clustered_points.size(); i++)
+    {
+      // Compute Z
+      auto x_i = clustered_points[i].x - x_bar;
+      auto y_i = clustered_points[i].y - y_bar;
+      auto z_i = std::pow(x_i, 2) + std::pow(y_i, 2);
+      x_shifted.push_back(x_i);
+      y_shifted.push_back(y_i);
+      z_vals.push_back(z_i);
+    }
+
+    // compute mean of z
+    auto z_bar = calculateMean(z_vals);
+
+    // Form a data matrix
+    arma::mat Z;
+    auto n = x_vals.size();
+    Z = arma::zeros(n, 4);
+    for (size_t i = 0; i < clustered_points.size(); i++)
+    {
+      Z(i, 0) = z_vals[i];
+      Z(i, 1) = x_shifted[i];
+      Z(i, 2) = y_shifted[i];
+      Z(i, 3) = 1;
+    }
+
+    // Form a moment matrix
+    arma::mat M = (1 / n) * Z.t() * Z;
+
+    // Contraint Matrix
+    arma::mat H = {
+      {8*z_bar, 0, 0, 2},
+      {0, 1, 0, 0},
+      {0, 0, 1, 0},
+      {2, 0, 0, 0}
+    };
+
+    // Inverse contraint
+    arma::mat H_inv = {
+      {0, 0, 0, 0.5},
+      {0, 1, 0, 0},
+      {0, 0, 1, 0},
+      {0.5, 0, 0, -2*z_bar}
+    };
+
+    // Compute Singular Value Decomposition of matrix Z
+    arma::mat U;
+    arma::mat V;
+    arma::vec s;
+    bool success = arma::svd(U, s, V, Z);
+
+    if (success)
+    {
+      RCLCPP_INFO(this->get_logger(), "Smallest singular value is %f", s[3]);
+      // Smallest singular value is 0.003122
+
+    }
+  }
   void clear_bad_clusters(std::vector<std::vector<float>> & clustered_points)
   {
     // loop through clustered points to reject ones that are too small
@@ -179,10 +257,10 @@ private:
     }
   }
 
-  /// \brief Compute mean and standard deviation of the angles between the endpoints and each point in the cluster
+  /// \brief Compute mean and standard deviation of the angles between the endpoints and each point in the cluster to determine if its a circle
   /// \param cluster 
   /// \returns Vector2D containing mean and SD for a given cluster
-  bool compute_cluster(const std::vector<Point2D> cluster)
+  bool is_Circle(const std::vector<Point2D> cluster)
   {
     std::vector<double> thetas;
     PointDouble endpoints = segment_cluster(cluster);
@@ -190,7 +268,7 @@ private:
     Point2D p2 = endpoints.last;
     Point2D p1 = endpoints.first;
     double C = sqrt((p2.x - p1.x)*(p2.x - p1.x) + (p2.y - p1.y)* (p2.y - p1.y));
-    for (int i = 0; i < cluster.size(); i++)
+    for (size_t i = 0; i < cluster.size(); i++)
     {
       // Compute angle between endpoints and point using law of cosines
       Point2D p = cluster[i];
@@ -202,11 +280,10 @@ private:
       double theta = std::acos((C*C) - (a*a) - (b*b) + 2*a*b) * (180.0 / M_PI); // degrees
       thetas.push_back(theta);
     }
-    // Compute mean
-    double sum = std::accumulate(thetas.begin(), thetas.end(), 0.0);
-    double mean = sum / thetas.size();
+    // Compute mean and SD
+    double mean = calculateMean(thetas);
     double SD = calculateStandardDeviation(thetas, mean);
-    if ((SD < 0.15) && (mean < 135.0) && (mean > 90.0))
+    if ((SD < 0.55) && (mean < 250.0) && (mean > 10.0))
     {
       return true;
     }
@@ -228,7 +305,7 @@ private:
     {
       angles_.push_back(i);
     }
-    RCLCPP_INFO(this->get_logger(), "angles vector is of size: %d", angles_.size());
+    RCLCPP_INFO(this->get_logger(), "angles vector is of size: %ld", angles_.size());
   }
 
   /// \brief Calcualate the standard deviation of a vector
@@ -239,13 +316,20 @@ private:
   double calculateStandardDeviation(const std::vector<double> vect, double mean)
   {
     double standardDeviation = 0.0;
-    for (int i = 0; i < vect.size(); ++i) {
+    for (size_t i = 0; i < vect.size(); ++i) {
         standardDeviation += pow(vect[i] - mean, 2);
     }
 
     return sqrt(standardDeviation / vect.size());
   }
   // END CITATION
+
+  double calculateMean(const std::vector<double> vect)
+  {
+    double sum = std::accumulate(vect.begin(), vect.end(), 0.0);
+    double mean = sum / vect.size();
+    return mean;
+  }
 };
 
 /// \brief main functions for spinning the node
