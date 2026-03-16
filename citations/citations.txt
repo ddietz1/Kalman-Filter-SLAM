@@ -18,3 +18,5 @@ HW 2
 [16] Amber Handal. Context: Assistance with some transform math.
 [17] ChatGPT. OpenAI. Used on 2/10/2026. Transcript is in https://chatgpt.com/share/69a8b124-4b24-8002-a242-f5dee6dc9711 Context: Discussion about differential drive kinematics.
 [18] GeeksforGeeks website. Used on 03/13/2026. https://www.geeksforgeeks.org/cpp/cpp-program-to-find-the-standard-deviation-of-array-elements/
+[19] Claude. Anthropic. Used on 3/16/26. Transcript is in https://claude.ai/share/03779076-a74f-41f2-9fc3-9e4a9da259e2
+[20] Claude. Anthropic. Used on 3/16/26. Transcript is in https://claude.ai/share/09921154-82d7-4805-af88-cbba3d542584

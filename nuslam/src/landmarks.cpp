@@ -3,6 +3,7 @@
 #include <vector>
 #include <numeric>
 #include <armadillo>
+#include <optional>
 
 #include "rclcpp/rclcpp.hpp"
 #include "diff_drive.hpp"
@@ -108,7 +109,7 @@ private:
       last_point_ = distances[i];
     }
 
-    if ((distances[i] - last_point_) < 0.01)
+    if ((distances[i] - last_point_) < 0.1)
     {
       clustered_landmarks_[cluster_num_].push_back(distances[i]);
       // Also add the angle this particular ray came from
@@ -119,7 +120,7 @@ private:
       cluster_num_ += 1;
     }
 
-    RCLCPP_INFO(this->get_logger(), "last point is:  %f", last_point_);
+    // RCLCPP_INFO(this->get_logger(), "last point is:  %f", last_point_);
     last_point_ = distances[i];
     }
     
@@ -142,7 +143,15 @@ private:
     if (circle)
     {
       RCLCPP_INFO(this->get_logger(), "This is a circle");
-      computeCircle(clustered_points_[i]);
+      auto result = computeCircle(clustered_points_[i]);
+      // CITATION [19]
+      if (result.has_value())
+      {
+        auto center = result.value();
+        // END CITATION
+        RCLCPP_INFO(this->get_logger(), "Center x is: %f Center y is: %f", center.x, center.y);
+        /// \todo publish markers for each landmark
+      }
     }
     else
     {
@@ -152,7 +161,9 @@ private:
   }
 
   // Circle Fitting Algorithm
-  void computeCircle(std::vector<Point2D> clustered_points)
+  // CITATION [19]
+  std::optional<Point2D> computeCircle(std::vector<Point2D> clustered_points)
+  // END CITATION
   {
     // First find the mean of the x and y coordinates of the point cloud
     std::vector<double> x_vals;
@@ -218,13 +229,53 @@ private:
     arma::mat U;
     arma::mat V;
     arma::vec s;
+    arma::vec A;
     bool success = arma::svd(U, s, V, Z);
 
     if (success)
     {
       RCLCPP_INFO(this->get_logger(), "Smallest singular value is %f", s[3]);
-      // Smallest singular value is 0.003122
+      if (s[3] > 1e-12)
+      {
+        // Find the eigenvalues and eigenvectors of Q = YH-1Y
+        // Y is VSIGMAV^T
+        // CITATION [20]
+        arma::mat sig = arma::diagmat(s);
+        arma::mat Y = sig * V.t();
+        // END CITATION
+        arma::mat Q = Y * H_inv * Y.t();
+        arma::vec eigenvals;
+        arma::mat eigenvecs;
+        arma::eig_sym(eigenvals, eigenvecs, Q); // Need the smallest
+        // CITATION [19]
+        arma::colvec A_star = eigenvecs.col(0);
+        // END CITATION
+        // Solve for A, YA = A_star
+        A = arma::solve(Y, A_star);
+      }
 
+      else {
+        // Let A be the 4th column of the V matrix
+        A = V.col(3);
+      }
+      
+      // Solve circle equation
+      double a = -A[1] / (2 * A[0]);
+      double b = -A[2] / (2 * A[0]);
+      double R_square = (std::pow(A[1], 2) + std::pow(A[2], 2) - (4 * A[0] * A[3])) / (4 * std::pow(A[0], 2));
+      // Compute radius
+      double radius = sqrt(R_square);
+      if ((radius < 0.01) || (radius > 4.0))
+      {
+        RCLCPP_INFO(this->get_logger(), "Radius too large/small, disregarding");
+        // CITATION [19]
+        return std::nullopt;
+        // END CITATION
+      }
+      return Point2D{a + x_bar, b + y_bar};
+    }
+    else {
+      return std::nullopt;
     }
   }
   void clear_bad_clusters(std::vector<std::vector<float>> & clustered_points)
@@ -283,7 +334,7 @@ private:
     // Compute mean and SD
     double mean = calculateMean(thetas);
     double SD = calculateStandardDeviation(thetas, mean);
-    if ((SD < 0.55) && (mean < 250.0) && (mean > 10.0))
+    if ((SD < 5.55) && (mean < 250.0) && (mean > 10.0))
     {
       return true;
     }
