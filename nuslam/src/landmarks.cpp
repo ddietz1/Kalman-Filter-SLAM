@@ -12,6 +12,8 @@
 #include "angle.hpp"
 
 #include "sensor_msgs/msg/laser_scan.hpp"
+#include "visualization_msgs/msg/marker_array.hpp"
+#include "visualization_msgs/msg/marker.hpp"
 
 using turtlelib::DiffDrive;
 using turtlelib::Transform2D;
@@ -20,6 +22,7 @@ using turtlelib::Point2D;
 using turtlelib::Twist2D;
 using turtlelib::WheelCoord;
 using turtlelib::almost_equal;
+
 
 /// \brief Node to detect landmarks and publish their relative locations
 class landmarks : public rclcpp::Node
@@ -40,8 +43,10 @@ public:
 
     clustered_landmarks_.resize(num_landmarks_);
     clustered_points_.resize(num_landmarks_);
+    rclcpp::QoS qos(10);
+    qos.transient_local();
     // Create publishers
-
+    marker_pub_ = this->create_publisher<visualization_msgs::msg::Marker>("landmarks", qos);
     // Create subscribers
 
     // Get data from 2D laser scan
@@ -66,6 +71,8 @@ public:
 
 private:
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr laser_sub_;
+
+  rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr marker_pub_;
 
   // Variables
   std::vector<std::vector<float>> clusters;
@@ -115,9 +122,9 @@ private:
       last_point_ = distances[i];
     }
 
-    RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[0].size());
-    RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[1].size());
-    RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[2].size());
+    // RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[0].size());
+    // RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[1].size());
+    // RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[2].size());
     clear_bad_clusters(clustered_landmarks_);
     for (size_t i = 0; i < clustered_landmarks_.size(); ++i) {
       create_points(clustered_landmarks_[i], i);
@@ -129,15 +136,16 @@ private:
       }
       auto circle = is_Circle(clustered_points_[i]);
       if (circle) {
-        RCLCPP_INFO(this->get_logger(), "This is a circle");
+        // RCLCPP_INFO(this->get_logger(), "This is a circle");
         auto result = computeCircle(clustered_points_[i]);
       // CITATION [19]
         if (result.has_value()) {
           auto circle = result.value();
         // END CITATION
-          RCLCPP_INFO(this->get_logger(), "Center x is: %f Center y is: %f", circle.center.x,
-            circle.center.y);
+          RCLCPP_INFO(this->get_logger(), "Center x is: %f Center y is: %f Radius is: %f", circle.center.x,
+            circle.center.y, circle.radius);
         /// \todo publish markers for each landmark
+        publish_landmarks(circle);
         }
       } else {
         RCLCPP_INFO(this->get_logger(), "This is NOT a circle");
@@ -166,6 +174,34 @@ private:
     RCLCPP_INFO(this->get_logger(), "angles vector is of size: %ld", angles_.size());
   }
 
+  void publish_landmarks(const circle circle)
+  {
+    visualization_msgs::msg::Marker marker;
+    marker.header.frame_id = "red/base_footprint";
+    marker.ns = "sensor_data";
+    marker.id = 130;
+    marker.header.stamp = rclcpp::Time(0);
+
+    marker.type = visualization_msgs::msg::Marker::CYLINDER;
+
+    marker.pose.position.x = circle.center.x;
+    marker.pose.position.y = circle.center.y;
+    marker.pose.position.z = 0.25;
+    marker.pose.orientation.x = 0.0;
+    marker.pose.orientation.y = 0.0;
+    marker.pose.orientation.z = 0.0;
+    marker.pose.orientation.w = 1.0;
+
+    marker.scale.x = circle.radius;
+    marker.scale.y = circle.radius;
+    marker.scale.z = circle.radius;
+
+    marker.color.r = 1.0f;
+    marker.color.g = 0.0f;
+    marker.color.b = 1.0f;
+    marker.color.a = 1.0;
+    marker_pub_->publish(marker);
+  }
 };
 
 /// \brief main functions for spinning the node

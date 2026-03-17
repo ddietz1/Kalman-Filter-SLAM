@@ -54,11 +54,14 @@ bool is_Circle(const std::vector<Point2D> cluster)
   double mean = calculateMean(thetas);
   std::cout << "mean is " << mean << std::endl;
   double SD = calculateStandardDeviation(thetas, mean);
+  // convert to radians
+  SD *= (M_PI / 180.0);
   std::cout << "SD " << SD << std::endl;
-  if ((SD < 50.55) && (mean < 250.0) && (mean > 1.0)) {
-    return true;
-  }
-  return false;
+//   if ((SD < 5.55) && (mean < 170.0) && (mean > 1.0)) {
+//     return true;
+//   }
+//   return false;
+  return true;
 }
 
 void clear_bad_clusters(std::vector<std::vector<float>> & clustered_points)
