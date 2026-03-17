@@ -76,7 +76,8 @@ private:
 
   // Variables
   std::vector<std::vector<float>> clusters;
-  double last_point_;
+  Point2D last_point_;
+  bool last_point_flag_ = false;
   int num_landmarks_;
   int angle_increment_;
   std::vector<float> angles_;
@@ -89,51 +90,51 @@ private:
   void laser_cb(const sensor_msgs::msg::LaserScan::SharedPtr msg)
   {
     int cluster_num_ = 0;
+    std::vector<float> cluster;
+    std::vector<Point2D> points;
     // reset all clusters to zero
-    for (size_t i = 0; i < clustered_landmarks_.size(); i++) {
-      clustered_landmarks_[i].clear();
+    for (size_t i = 0; i < clustered_points_.size(); i++) {
+      clustered_points_[i].clear();
     }
     // reset points vector
     last_point_ = {};
+    last_point_flag_ = false;
     std::vector<float> distances = msg->ranges;
 
-    // loop through 360 measurements, 1 per degree
-    for (size_t i = 0; i < distances.size(); i++) {
-      // RCLCPP_INFO(this->get_logger(), "distances are: %f", distances[i]);
-      // disregard zeros
-      if (distances[i] == 0.0) {
-        continue;
-      }
-    // group into clusters
-      if (!last_point_) {
-        last_point_ = distances[i];
+    // Get a vector of 2D points from the distance measurement
+    points = create_points(distances);
+
+    // loop through points
+    for (size_t i = 0; i < points.size(); i++)
+    {
+      if (!last_point_flag_) {
+        last_point_ = {points[i].x, points[i].y};
+        last_point_flag_ = true;
       }
 
-      if ((distances[i] - last_point_) < 0.1) {
-        clustered_landmarks_[cluster_num_].push_back(distances[i]);
-      // Also add the angle this particular ray came from
-        clustered_landmarks_[cluster_num_].push_back(angles_[i]);
-      } else {
-      // set to new cluster number
+      // compute distance to last point
+      /// \todo Make this a function in circle_alg.cpp
+      auto dist = sqrt(std::pow(points[i].x - last_point_.x, 2) + std::pow(points[i].y - last_point_.y, 2));
+      if (dist < 0.1)
+      {
+        clustered_points_[cluster_num_].push_back(points[i]);
+      }
+      else
+      {
         cluster_num_ += 1;
       }
 
-    // RCLCPP_INFO(this->get_logger(), "last point is:  %f", last_point_);
-      last_point_ = distances[i];
+      // reset last point
+      last_point_ = points[i];
     }
 
-    // RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[0].size());
-    // RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[1].size());
-    // RCLCPP_INFO(this->get_logger(), "cluster is of size: %ld", clustered_landmarks_[2].size());
-    clear_bad_clusters(clustered_landmarks_);
-    for (size_t i = 0; i < clustered_landmarks_.size(); ++i) {
-      create_points(clustered_landmarks_[i], i);
-    }
+    clear_bad_clusters(clustered_points_);
 
     for (size_t i = 0; i < clustered_points_.size(); ++i) {
       if (clustered_points_[i].size() < 1) {
         continue;
       }
+      RCLCPP_INFO(this->get_logger(), "New cluster");
       auto circle = is_Circle(clustered_points_[i]);
       if (circle) {
         // RCLCPP_INFO(this->get_logger(), "This is a circle");
@@ -147,7 +148,13 @@ private:
         /// \todo publish markers for each landmark
         publish_landmarks(circle);
         }
-      } else {
+        else
+        {
+          RCLCPP_INFO(this->get_logger(), "Circle fit failed (nullopt)");
+        }
+      }
+      else
+      {
         RCLCPP_INFO(this->get_logger(), "This is NOT a circle");
       }
     }
@@ -155,14 +162,16 @@ private:
 
   /// \brief Convert a cluster of distances + angles to a cluster of 2D points in the robot frame
   /// \param cluster
-  void create_points(const std::vector<float> cluster, int cluster_num)
+  std::vector<Point2D> create_points(const std::vector<float> distances)
   {
-    for (size_t i = 0; i + 1 < cluster.size(); i += 2) {
-      auto x = cluster[i] * std::cos(cluster[i + 1]);
-      auto y = cluster[i] * std::sin(cluster[i + 1]);
+    std::vector<Point2D> points;
+    for (size_t i = 0; i < distances.size(); i ++) {
+      auto x = distances[i] * std::cos(angles_[i]);
+      auto y = distances[i] * std::sin(angles_[i]);
       Point2D p{x, y};
-      clustered_points_[cluster_num].push_back(p);
+      points.push_back(p);
     }
+    return points;
   }
 
   /// \brief Using angle_increment, create a vector of angle values from 0 to 2PI

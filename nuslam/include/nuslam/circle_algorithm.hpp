@@ -24,7 +24,7 @@ struct circle
 
 std::optional<circle> computeCircle(std::vector<Point2D> clustered_points);
 
-void clear_bad_clusters(std::vector<std::vector<float>> & clustered_points);
+void clear_bad_clusters(std::vector<std::vector<Point2D>> & clustered_points);
 
 /// \brief Compute mean and standard deviation of the angles between the endpoints and each point in the cluster to determine if its a circle
 /// \param cluster

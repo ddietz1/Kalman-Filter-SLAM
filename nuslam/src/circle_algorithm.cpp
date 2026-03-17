@@ -64,14 +64,14 @@ bool is_Circle(const std::vector<Point2D> cluster)
   return true;
 }
 
-void clear_bad_clusters(std::vector<std::vector<float>> & clustered_points)
+void clear_bad_clusters(std::vector<std::vector<Point2D>> & clustered_points)
 {
 // loop through clustered points to reject ones that are too small
   for (size_t i = 0; i < clustered_points.size(); i++) {
     if (clustered_points[i].empty()) {
       continue;
     }
-    if (clustered_points[i].size() < 6) { // 6 since the vector contains angles and distances
+    if (clustered_points[i].size() < 6) {
       clustered_points[i].clear();
     }
   }
