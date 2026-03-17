@@ -22,7 +22,7 @@ find_package(nav_msgs REQUIRED)
 
 add_executable(nuslam src/slam.cpp src/EKF.cpp)
 
-add_executable(landmarks src/landmarks.cpp)
+add_executable(landmarks src/landmarks.cpp src/circle_algorithm.cpp)
 
 # target_link_libraries(nuslam
 #   ${ARMADILLO_LIBRARIES}
@@ -94,8 +94,30 @@ if(${DOXYGEN_FOUND} AND ${BUILD_DOCS})
     # The main page is build/html/index.html
 endif()
 
+# Testing stuff
+include(CTest)
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
+  find_package(Catch2 3 REQUIRED)
+
+  add_executable(nuslam_tests
+            tests/circle_tests.cpp
+            src/circle_algorithm.cpp
+    )
+
+  target_compile_features(nuslam_tests PUBLIC cxx_std_20)
+  target_include_directories(nuslam_tests PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../turtlelib/include>
+  ${ARMADILLO_INCLUDE_DIRS}
+  )
+  target_link_libraries(nuslam_tests
+          turtlelib::turtlelib
+          Catch2::Catch2WithMain
+          ${ARMADILLO_LIBRARIES}
+  )
+
+  add_test(NAME nuslam_tests COMMAND nuslam_tests)
   # the following line skips the linter which checks for copyrights
   # comment the line when a copyright and license is added to all source files
   set(ament_cmake_copyright_FOUND TRUE)

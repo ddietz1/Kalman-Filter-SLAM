@@ -153,5 +153,5 @@ arma::vec EKF::return_pose()
 std::vector<double> EKF::landmark_pos(const int j)
 {
   // j is the landmark number, so if j == 1, returns the 3rd and 4th slice of the robot_state vector
-  return {robot_state_[1 + 2*j], robot_state_[1 + (2*j+1)]};
+  return {robot_state_[1 + 2 * j], robot_state_[1 + (2 * j + 1)]};
 }
