@@ -47,6 +47,8 @@ public:
     qos.transient_local();
     // Create publishers
     marker_pub_ = this->create_publisher<visualization_msgs::msg::Marker>("landmarks", qos);
+
+    landmark_arr_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("landmark_arr", qos);
     // Create subscribers
 
     // Get data from 2D laser scan
@@ -73,6 +75,7 @@ private:
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr laser_sub_;
 
   rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr marker_pub_;
+  rclcpp::Subscription<visualization_msgs::msg::MarkerArray>::SharedPtr landmark_arr_pub_;
 
   // Variables
   std::vector<std::vector<float>> clusters;
@@ -92,6 +95,10 @@ private:
     int cluster_num_ = 0;
     std::vector<float> cluster;
     std::vector<Point2D> points;
+
+    // Create Marker Array for publishing to slam.cpp
+    // visualization_msgs::msg::MarkerArray landmark_arr;
+    std::vector<circle> circles;
     // reset all clusters to zero
     for (size_t i = 0; i < clustered_points_.size(); i++) {
       clustered_points_[i].clear();
@@ -145,8 +152,11 @@ private:
         // END CITATION
           RCLCPP_INFO(this->get_logger(), "Center x is: %f Center y is: %f Radius is: %f", circle.center.x,
             circle.center.y, circle.radius);
-        /// \todo publish markers for each landmark
+        // Publish markers for each landmark
         publish_landmarks(circle);
+
+        // Add circle to array
+        circles.push_back(circle);
         }
         else
         {
@@ -158,6 +168,9 @@ private:
         RCLCPP_INFO(this->get_logger(), "This is NOT a circle");
       }
     }
+
+    // Publish landmark array
+
   }
 
   /// \brief Convert a cluster of distances + angles to a cluster of 2D points in the robot frame
@@ -210,6 +223,40 @@ private:
     marker.color.b = 1.0f;
     marker.color.a = 1.0;
     marker_pub_->publish(marker);
+  }
+
+  void publish_landmark_arr(const std::vector<circle> circles)
+  {
+    // Create Marker Array
+    visualization_msgs::msg::MarkerArray circle_arr;
+    auto stamp = rclcpp::Time(0);
+    for (size_t i = 0; i < circles.size(); i++)
+    {
+      visualization_msgs::msg::Marker marker;
+      marker.header.frame_id = "red/base_footprint";
+      marker.ns = "circle_sensor_data";
+      marker.id = i;
+      marker.header.stamp = stamp;
+      marker.type = visualization_msgs::msg::Marker::CYLINDER;
+
+      marker.pose.position.x = circles[i].center.x;
+      marker.pose.position.y = circles[i].center.y;
+      marker.pose.position.z = 0.25;
+      marker.pose.orientation.x = 0.0;
+      marker.pose.orientation.y = 0.0;
+      marker.pose.orientation.z = 0.0;
+      marker.pose.orientation.w = 1.0;
+
+      marker.scale.x = circles[i].radius;
+      marker.scale.y = circles[i].radius;
+      marker.scale.z = circles[i].radius;
+
+      marker.color.r = 1.0f;
+      marker.color.g = 0.0f;
+      marker.color.b = 1.0f;
+      marker.color.a = 1.0;
+    }
+  landmark_arr_pub_->publish(circle_arr);
   }
 };
 

@@ -57,10 +57,10 @@ bool is_Circle(const std::vector<Point2D> cluster)
   // convert to radians
   SD *= (M_PI / 180.0);
   std::cout << "SD " << SD << std::endl;
-//   if ((SD < 5.55) && (mean < 170.0) && (mean > 1.0)) {
-//     return true;
-//   }
-//   return false;
+  if ((SD < 50.55) && (mean < 170.0) && (mean > 1.0)) {
+    return true;
+  }
+  return false;
   return true;
 }
 
