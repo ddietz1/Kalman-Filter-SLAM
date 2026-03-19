@@ -48,7 +48,7 @@ public:
     // Create publishers
     marker_pub_ = this->create_publisher<visualization_msgs::msg::Marker>("landmarks", qos);
 
-    landmark_arr_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("landmark_arr", qos);
+    landmark_arr_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("/real_sensor", qos);
     // Create subscribers
 
     // Get data from 2D laser scan
@@ -75,7 +75,7 @@ private:
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr laser_sub_;
 
   rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr marker_pub_;
-  rclcpp::Subscription<visualization_msgs::msg::MarkerArray>::SharedPtr landmark_arr_pub_;
+  rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr landmark_arr_pub_;
 
   // Variables
   std::vector<std::vector<float>> clusters;
@@ -84,6 +84,7 @@ private:
   int num_landmarks_;
   int angle_increment_;
   std::vector<float> angles_;
+  std::vector<int> landmarks_;
 
   // Set vector for number of landmarks to hold in the vector
   std::vector<std::vector<float>> clustered_landmarks_;
@@ -169,7 +170,8 @@ private:
       }
     }
 
-    // Publish landmark array
+    RCLCPP_INFO(this->get_logger(), "Circle array size is %d", circles.size());
+    publish_landmark_arr(circles);
 
   }
 
@@ -234,7 +236,7 @@ private:
     {
       visualization_msgs::msg::Marker marker;
       marker.header.frame_id = "red/base_footprint";
-      marker.ns = "circle_sensor_data";
+      marker.ns = "/real_sensor_data";
       marker.id = i;
       marker.header.stamp = stamp;
       marker.type = visualization_msgs::msg::Marker::CYLINDER;
@@ -255,6 +257,8 @@ private:
       marker.color.g = 0.0f;
       marker.color.b = 1.0f;
       marker.color.a = 1.0;
+
+      circle_arr.markers.push_back(marker);
     }
   landmark_arr_pub_->publish(circle_arr);
   }

@@ -381,7 +381,7 @@ private:
     double distance = 0.0;
     for (int i = 0; i < 360 / angle_increment_; i++) {
       auto hit = false;
-      auto angle = theta0_ + (static_cast<double>(i) * angle_increment_ * M_PI / 180.0); // angle in the robot frame
+      auto angle = (static_cast<double>(i) * angle_increment_ * M_PI / 180.0); // angle in the robot frame
       auto laser_vec_x = total_vector * std::cos(angle);
       auto laser_vec_y = total_vector * std::sin(angle);
 

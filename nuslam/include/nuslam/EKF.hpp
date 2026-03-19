@@ -18,7 +18,7 @@ public:
   /// \param Q_val      Noise value
   /// \param R_val      Noise value
   /// \param num_obs    Total number of landmarks for the state to track
-  EKF(const Transform2D T, int state_size_, double Q_val, double R_val, int num_obs);
+  EKF(const Transform2D T, int state_size_, double Q_val, double R_val, int num_obs, double threshold);
 
   /// \brief Prediction function: updates the robot state and covariance matrix based for a given twist
   /// \param tw Twist2D object
@@ -30,6 +30,9 @@ public:
   /// @param r   Measured distance to the landmark
   /// @param phi Measured angle between the robot and the landmark
   void correct(int id, double r, double phi);
+
+  /// \brief      Correction function: Performs the same as the correct function but with unknown data association
+  void correct_unknown(int id, double r, double phi);
 
   /// \brief Function for returning the current robot pose
   arma::vec return_pose();
@@ -47,4 +50,5 @@ private:
   std::unordered_map<int, bool> landmark_seen_;
   std::unordered_map<int, int> id_to_index_;
   int num_obs_;
+  double threshold;
 };

@@ -5,7 +5,7 @@ using turtlelib::almost_equal;
 using turtlelib::Transform2D;
 
 // Create instance of the class EKF
-EKF::EKF(Transform2D T, int state_size, double Q_val, double R_val, int num_obs)
+EKF::EKF(Transform2D T, int state_size, double Q_val, double R_val, int num_obs, double threshold)
 : state_size_(state_size),
   Q_val(Q_val),
   R_val(R_val),
@@ -13,8 +13,8 @@ EKF::EKF(Transform2D T, int state_size, double Q_val, double R_val, int num_obs)
   P_mat_(arma::zeros(state_size, state_size)),
   Q_(arma::eye(state_size, state_size)),
   R_(arma::eye(2, 2)),
-  landmark_seen_{},
-  num_obs_(num_obs)
+  num_obs_(num_obs),
+  threshold(threshold)
 {
     // Initialize robot state vector
   robot_state_[0] = T.translation().x;
@@ -30,9 +30,7 @@ EKF::EKF(Transform2D T, int state_size, double Q_val, double R_val, int num_obs)
   P_mat_.submat(3, 3, state_size - 1, state_size - 1) =
     arma::eye(2 * num_obs, 2 * num_obs) * 1e6;   // Initialize P_mat with large values to avoid singularity
 
-  for (int i = 0; i < num_obs; i++) {
-    landmark_seen_[i] = false;
-  }
+  std::ofstream log("/tmp/ekf_debug.txt", std::ios::trunc);
 }
 
 void EKF::predict(const Twist2D tw)
@@ -86,10 +84,9 @@ void EKF::correct(int id, double r, double phi)
     lx_idx = 3 + 2 * index;
     ly_idx = lx_idx + 1;
 
-        // Initialize landmark position
+    // Initialize landmark position
     robot_state_[lx_idx] = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
     robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
-    landmark_seen_[id] = true;
   } else {
     int index = id_to_index_[id];
     lx_idx = 3 + 2 * index;
@@ -97,13 +94,6 @@ void EKF::correct(int id, double r, double phi)
   }
     // Construct the H matrix, map state space to measurement space
   arma::mat H_mat (2, state_size_, arma::fill::zeros);
-
-  if (!landmark_seen_[id]) {
-        // Add landmark to state vector
-    robot_state_[lx_idx] = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
-    robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
-    landmark_seen_[id] = true;
-  }
 
   // Compute distance to each landmark
   auto dx = robot_state_[lx_idx] - robot_state_[0];
@@ -143,6 +133,115 @@ void EKF::correct(int id, double r, double phi)
   arma::mat IKH = I - K_gain * H_mat;
   P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
   // END CITATION
+}
+
+void EKF::correct_unknown(int id, double r, double phi)
+{
+  std::ofstream log("/tmp/ekf_debug.txt", std::ios::app);
+  if (id_to_index_.size() >= (size_t)num_obs_) {
+      std::cerr << "Warning: too many landmarks, ignoring ID " << id << "\n";
+      return;
+  }
+  int lx_idx, ly_idx, index;
+  auto min_dist = threshold;
+
+  index = id_to_index_.size();
+  lx_idx = 3 + 2 * index;
+  ly_idx = lx_idx + 1;
+  int best_k = lx_idx;
+
+  // Construct the H matrix, linearized measurement model
+  arma::mat H_mat (2, state_size_, arma::fill::zeros);
+  // Add temporary landmark
+  robot_state_[lx_idx] = robot_state_[0] + r * std::cos(phi + robot_state_[2]);
+  robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
+
+  // Locate the closest landmark in the state vector
+  for (size_t k = 3; k < (size_t)lx_idx; k+=2)
+  {
+    H_mat.zeros();
+    auto dx = robot_state_[k] - robot_state_[0];
+    auto dy = robot_state_[k+1] - robot_state_[1];
+    auto dist_squared = dx * dx + dy * dy;
+    auto dist = sqrt(dist_squared);
+    arma::vec z = {r, phi};
+    arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
+
+    H_mat(0, 0) = -dx / dist;
+    H_mat(0, 1) = -dy / dist;
+    H_mat(0, 2) = 0.0;
+    H_mat(1, 0) = dy / dist_squared;
+    H_mat(1, 1) = -dx / dist_squared;
+    H_mat(1, 2) = -1.0;
+
+    // Landmark columns
+    H_mat(0, k) = dx / dist;
+    H_mat(0, k+1) = dy / dist;
+    H_mat(1, k) = -dy / dist_squared;
+    H_mat(1, k+1) = dx / dist_squared;
+
+    // Compute the covariance
+    auto psi = H_mat * P_mat_ * H_mat.t() + R_;
+
+    // Compute expected measurement
+    arma::vec innovation = z - z_hat;
+    innovation[1] = turtlelib::normalize_angle(innovation[1]);
+
+    // Compute Mahalonobis distance
+    auto M_dist = as_scalar(innovation.t() * psi.i() * innovation);
+
+    // Check if landmark distance with within Mahalonobic distance threshold
+    log << "k=" << k << " M_dist=" << M_dist << " threshold=" << threshold << "\n";
+    if (M_dist < min_dist)
+    {
+      min_dist = M_dist;
+
+      best_k = k;
+    }
+  }
+
+  // Check if the smallest distance threshold is the new landmark
+  if (best_k == lx_idx)
+  {
+    log << "Getting new landmark" << "\n";
+    log.close();
+    // Add new landmark to the map
+    id_to_index_[id] = index;
+  }
+  // Run standard correct step
+  // Compute distance to each landmark
+  auto dx = robot_state_[best_k] - robot_state_[0];
+  auto dy = robot_state_[best_k + 1] - robot_state_[1];
+  auto dist_squared = dx * dx + dy * dy;
+  auto dist = sqrt(dist_squared);
+  arma::vec z = {r, phi};
+  arma::vec z_hat = {dist, atan2(dy, dx) - robot_state_[2]};
+
+  H_mat.zeros();
+
+  H_mat(0, 0) = -dx / dist;
+  H_mat(0, 1) = -dy / dist;
+  H_mat(0, 2) = 0.0;
+  H_mat(1, 0) = dy / dist_squared;
+  H_mat(1, 1) = -dx / dist_squared;
+  H_mat(1, 2) = -1.0;
+
+  // Landmark columns
+  H_mat(0, best_k) = dx / dist;
+  H_mat(0, best_k + 1) = dy / dist;
+  H_mat(1, best_k) = -dy / dist_squared;
+  H_mat(1, best_k + 1) = dx / dist_squared;
+
+  // Compute Kalman Gain
+  arma::mat K_gain = P_mat_ * H_mat.t() * (H_mat * P_mat_ * H_mat.t() + R_).i();   // Kalman gain
+  arma::vec innovation = z - z_hat;
+  innovation[1] = turtlelib::normalize_angle(innovation[1]);
+  robot_state_ += K_gain * innovation;
+  robot_state_[2] = turtlelib::normalize_angle(robot_state_[2]);
+
+  arma::mat I = arma::eye(state_size_, state_size_);
+  arma::mat IKH = I - K_gain * H_mat;
+  P_mat_ = IKH * P_mat_ * IKH.t() + K_gain * R_ * K_gain.t();
 }
 
 arma::vec EKF::return_pose()

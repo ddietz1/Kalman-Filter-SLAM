@@ -57,11 +57,10 @@ bool is_Circle(const std::vector<Point2D> cluster)
   // convert to radians
   SD *= (M_PI / 180.0);
   std::cout << "SD " << SD << std::endl;
-  if ((SD < 50.55) && (mean < 170.0) && (mean > 1.0)) {
+  if ((SD < 0.5) && (mean < 180.0) && (mean > 90.0)) {
     return true;
   }
   return false;
-  return true;
 }
 
 void clear_bad_clusters(std::vector<std::vector<Point2D>> & clustered_points)
@@ -71,7 +70,7 @@ void clear_bad_clusters(std::vector<std::vector<Point2D>> & clustered_points)
     if (clustered_points[i].empty()) {
       continue;
     }
-    if (clustered_points[i].size() < 6) {
+    if (clustered_points[i].size() < 4) {
       clustered_points[i].clear();
     }
   }

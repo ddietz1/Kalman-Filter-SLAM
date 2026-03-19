@@ -98,6 +98,9 @@ public:
     this->declare_parameter<double>("Q", 0.01); // Process noise
     this->declare_parameter<double>("R", 0.01); // sensor noise, these are independent
 
+    this->declare_parameter<bool>("unknown_data_association", true);
+    this->declare_parameter<double>("Mahalanobis_dist");
+
     // Get parameters
     Hz_ = this->get_parameter("rate").as_double();
     num_landmarks = this->get_parameter("num_landmarks").as_int();
@@ -108,6 +111,9 @@ public:
     theta0_ = this->get_parameter("theta0").as_double();
     Q_val = this->get_parameter("Q").as_double();
     R_val = this->get_parameter("R").as_double();
+
+    unknown_data_association = this->get_parameter("unknown_data_association").as_bool();
+    Mahalanobis_dist = this->get_parameter("Mahalanobis_dist").as_double();
 
     try {
       wheel_rad_ = this->get_parameter("wheel_radius").as_double();
@@ -130,6 +136,13 @@ public:
         10,
         std::bind(&nuslam::landmark_cb, this, std::placeholders::_1)
     );
+
+    real_landmark_sub_ = this->create_subscription<visualization_msgs::msg::MarkerArray>(
+      "/real_sensor",
+      10,
+      std::bind(&nuslam::real_landmark_cb, this, std::placeholders::_1)
+    );
+
     joint_sub_ = this->create_subscription<sensor_msgs::msg::JointState>(
     "joint_states",
     10,
@@ -161,12 +174,13 @@ public:
 
     // Create an EKF object
     Transform2D T{{x0_, y0_}, theta0_};
-    EKF_ = std::make_unique<EKF>(T, state_size, Q_val, R_val, num_landmarks);
+    EKF_ = std::make_unique<EKF>(T, state_size, Q_val, R_val, num_landmarks, Mahalanobis_dist);
   }
 
 private:
   rclcpp::Subscription<visualization_msgs::msg::MarkerArray>::SharedPtr landmark_sub_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_sub_;
+  rclcpp::Subscription<visualization_msgs::msg::MarkerArray>::SharedPtr real_landmark_sub_;
 
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr slam_path_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr landmark_pub_;
@@ -205,6 +219,10 @@ private:
 
   // Path and odom variables
   std::vector<geometry_msgs::msg::PoseStamped> slam_poses_;
+
+  // Establish if data association will be used
+  bool unknown_data_association;
+  double Mahalanobis_dist;
 
   /// \brief Timer to publish the map to odom transform at 100 Hz
   void timer_callback()
@@ -267,6 +285,8 @@ private:
   /// \param msg a Marker Array object
   void landmark_cb(const visualization_msgs::msg::MarkerArray::SharedPtr msg)
   {
+    if (msg->markers.empty()) { return; }
+    if (unknown_data_association) {return; }
     for (size_t i = 0; i < msg->markers.size(); i++) {
       visualization_msgs::msg::Marker marker = msg->markers[i];
         // Dont update if marker is deleted
@@ -275,6 +295,7 @@ private:
 
       auto mx = marker.pose.position.x;
       auto my = marker.pose.position.y;
+      RCLCPP_INFO(this->get_logger(), "sim marker x and y are %f %f", mx, my);
       auto r = sqrt((mx * mx) + (my * my));
       auto phi = atan2(my, mx);
 
@@ -302,9 +323,62 @@ private:
       arr_.markers.push_back(m);
 
       EKF_->correct(id, r, phi);
+      }
       robot_state_ = EKF_->return_pose();
-    }
     landmark_pub_->publish(arr_);
+
+    // Clear to keep duplicates out
+    arr_.markers.clear();
+    }
+
+  /// \brief Gets a marker array from landmarks.cpp and updates the internal landmarks vector with landmark positions
+  /// \param msg Marker Array object
+  void real_landmark_cb(const visualization_msgs::msg::MarkerArray::SharedPtr msg)
+  {
+    if (msg->markers.empty()) { return; }
+    if (!unknown_data_association) {return; }
+    for (size_t i = 0; i < msg->markers.size(); i++) {
+      visualization_msgs::msg::Marker marker = msg->markers[i];
+        // Dont update if marker is deleted
+      if (marker.action == visualization_msgs::msg::Marker::DELETE)
+      {continue;}
+
+      auto mx = marker.pose.position.x;
+      auto my = marker.pose.position.y;
+      RCLCPP_INFO(this->get_logger(), "marker x and y are %f %f", mx, my);
+      auto r = sqrt((mx * mx) + (my * my));
+      auto phi = atan2(my, mx);
+
+      // Update landmark vector
+      // Get marker id
+      auto id = marker.id;
+      // EKF_->correct_unknown(id, r, phi);
+      // robot_state_ = EKF_->return_pose();
+      int lx_idx = 3 + 2 * id;
+      int ly_idx = 3 + 2 * id + 1;
+      visualization_msgs::msg::Marker m;
+      m.header.frame_id = "map";
+      m.header.stamp = this->get_clock()->now();
+      m.id = id;
+      m.type = visualization_msgs::msg::Marker::CYLINDER;
+      m.action = visualization_msgs::msg::Marker::ADD;
+      m.pose.position.x = robot_state_[lx_idx];
+      m.pose.position.y = robot_state_[ly_idx];
+      m.pose.position.z = obs_height;
+      m.scale.x = obs_rad;
+      m.scale.y = obs_rad;
+      m.scale.z = 0.25;
+      m.color.r = 0.0;
+      m.color.g = 1.0;
+      m.color.b = 0.0;
+      m.color.a = 1.0;
+      arr_.markers.push_back(m);
+
+      EKF_->correct_unknown(id, r, phi);
+      }
+      robot_state_ = EKF_->return_pose();
+    landmark_pub_->publish(arr_);
+    RCLCPP_INFO(this->get_logger(), "publishing green markers");
 
     // Clear to keep duplicates out
     arr_.markers.clear();
