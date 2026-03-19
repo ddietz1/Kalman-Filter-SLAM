@@ -123,7 +123,7 @@ private:
       // compute distance to last point
       /// \todo Make this a function in circle_alg.cpp
       auto dist = sqrt(std::pow(points[i].x - last_point_.x, 2) + std::pow(points[i].y - last_point_.y, 2));
-      if (dist < 0.1)
+      if (dist < 0.2)
       {
         clustered_points_[cluster_num_].push_back(points[i]);
       }
@@ -142,7 +142,6 @@ private:
       if (clustered_points_[i].size() < 1) {
         continue;
       }
-      RCLCPP_INFO(this->get_logger(), "New cluster");
       auto circle = is_Circle(clustered_points_[i]);
       if (circle) {
         // RCLCPP_INFO(this->get_logger(), "This is a circle");

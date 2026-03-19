@@ -32,7 +32,7 @@ public:
   void correct(int id, double r, double phi);
 
   /// \brief      Correction function: Performs the same as the correct function but with unknown data association
-  void correct_unknown(int id, double r, double phi);
+  void correct_unknown(double r, double phi);
 
   /// \brief Function for returning the current robot pose
   arma::vec return_pose();
@@ -48,6 +48,7 @@ private:
   arma::mat Q_;
   arma::mat R_;
   std::unordered_map<int, bool> landmark_seen_;
+  std::unordered_map<int, int> landmark_counts_;
   std::unordered_map<int, int> id_to_index_;
   int num_obs_;
   double threshold;

@@ -374,7 +374,7 @@ private:
       m.color.a = 1.0;
       arr_.markers.push_back(m);
 
-      EKF_->correct_unknown(id, r, phi);
+      EKF_->correct_unknown(r, phi);
       }
       robot_state_ = EKF_->return_pose();
     landmark_pub_->publish(arr_);

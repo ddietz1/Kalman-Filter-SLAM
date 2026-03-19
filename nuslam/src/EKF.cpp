@@ -135,17 +135,17 @@ void EKF::correct(int id, double r, double phi)
   // END CITATION
 }
 
-void EKF::correct_unknown(int id, double r, double phi)
+void EKF::correct_unknown(double r, double phi)
 {
   std::ofstream log("/tmp/ekf_debug.txt", std::ios::app);
   if (id_to_index_.size() >= (size_t)num_obs_) {
-      std::cerr << "Warning: too many landmarks, ignoring ID " << id << "\n";
       return;
   }
   int lx_idx, ly_idx, index;
   auto min_dist = threshold;
 
   index = id_to_index_.size();
+  log << "index" << index << "\n";
   lx_idx = 3 + 2 * index;
   ly_idx = lx_idx + 1;
   int best_k = lx_idx;
@@ -203,10 +203,16 @@ void EKF::correct_unknown(int id, double r, double phi)
   // Check if the smallest distance threshold is the new landmark
   if (best_k == lx_idx)
   {
-    log << "Getting new landmark" << "\n";
-    log.close();
-    // Add new landmark to the map
-    id_to_index_[id] = index;
+    // Only add if it has been seen consistently
+    landmark_counts_[index]++;
+    if (landmark_counts_[index] >= 5)
+    {
+      // Add new landmark to the map
+      id_to_index_[index] = index;
+      log << "Getting new landmark" << "\n";
+      log.close();
+      landmark_counts_.erase(index);
+    }
   }
   // Run standard correct step
   // Compute distance to each landmark

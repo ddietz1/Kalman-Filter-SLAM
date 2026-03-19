@@ -61,7 +61,7 @@
     <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
     <param from="$(find-pkg-share nusim)/config/basic_world.yaml"/>
     <param name="num_landmarks" value="20"/>
-    <param name="Mahalanobis_dist" value="50.0"/>
+    <param name="Mahalanobis_dist" value="5.0"/>
     <param name="unknown_data_association" value="true"/>
     <remap from="joint_states" to="blue/joint_states"/>
   </node>
