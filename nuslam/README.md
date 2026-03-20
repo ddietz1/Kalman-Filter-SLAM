@@ -13,6 +13,7 @@ As you can see below, the behavior of the SLAM estimation is very dependent on t
 
 # Example run with more noise input.
 <img width="1262" height="874" alt="Screenshot from 2026-03-03 14-03-59" src="https://github.com/user-attachments/assets/a858299d-9099-4fed-877d-0d16962ada3b" />
+<img width="1260" height="883" alt="Screenshot from 2026-03-20 00-18-36" src="https://github.com/user-attachments/assets/01ff965f-b20e-4544-9138-15dbbf19ecb3" />
 
 ## Pose Error
 
