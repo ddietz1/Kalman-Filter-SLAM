@@ -285,8 +285,8 @@ private:
   /// \param msg a Marker Array object
   void landmark_cb(const visualization_msgs::msg::MarkerArray::SharedPtr msg)
   {
-    if (msg->markers.empty()) { return; }
-    if (unknown_data_association) {return; }
+    if (msg->markers.empty()) {return;}
+    if (unknown_data_association) {return;}
     for (size_t i = 0; i < msg->markers.size(); i++) {
       visualization_msgs::msg::Marker marker = msg->markers[i];
         // Dont update if marker is deleted
@@ -323,20 +323,20 @@ private:
       arr_.markers.push_back(m);
 
       EKF_->correct(id, r, phi);
-      }
-      robot_state_ = EKF_->return_pose();
+    }
+    robot_state_ = EKF_->return_pose();
     landmark_pub_->publish(arr_);
 
     // Clear to keep duplicates out
     arr_.markers.clear();
-    }
+  }
 
   /// \brief Gets a marker array from landmarks.cpp and updates the internal landmarks vector with landmark positions
   /// \param msg Marker Array object
   void real_landmark_cb(const visualization_msgs::msg::MarkerArray::SharedPtr msg)
   {
-    if (msg->markers.empty()) { return; }
-    if (!unknown_data_association) {return; }
+    if (msg->markers.empty()) {return;}
+    if (!unknown_data_association) {return;}
     for (size_t i = 0; i < msg->markers.size(); i++) {
       visualization_msgs::msg::Marker marker = msg->markers[i];
         // Dont update if marker is deleted
@@ -375,8 +375,8 @@ private:
       arr_.markers.push_back(m);
 
       EKF_->correct_unknown(r, phi);
-      }
-      robot_state_ = EKF_->return_pose();
+    }
+    robot_state_ = EKF_->return_pose();
     landmark_pub_->publish(arr_);
     RCLCPP_INFO(this->get_logger(), "publishing green markers");
 

@@ -4,10 +4,10 @@
 /// \brief Two-dimensional rigid body transformations.
 
 
-#include<iosfwd>
-#include"geometry2d.hpp"
-#include<format>
-#include<istream>
+#include <iosfwd>
+#include "geometry2d.hpp"
+#include <format>
+#include <istream>
 /// NOTE: Include other needed headers here
 
 
@@ -15,17 +15,17 @@ namespace turtlelib
 {
 
     /// \brief represent a 2-Dimensional twist
-    struct Twist2D
-    {
+struct Twist2D
+{
         /// \brief the angular velocity
-        double omega = 0.0;
+  double omega = 0.0;
 
         /// \brief the linear x velocity
-        double x = 0.0;
+  double x = 0.0;
 
         /// \brief the linear y velocity
-        double y = 0.0;
-    };
+  double y = 0.0;
+};
 
 
     /// \brief read the Twist2D in the format "<w [<unit>], x, y>" or as "w [<unit>] x y"
@@ -36,78 +36,78 @@ namespace turtlelib
     /// \param is [in/out] the istream to read from
     /// \param tw [out] the twist read from the stream
     /// \returns the istream is with the twist characters removed
-    std::istream & operator>>(std::istream & is, Twist2D & tw);
+std::istream & operator>>(std::istream & is, Twist2D & tw);
 
 
     /// \brief a rigid body transformation in 2 dimensions
-    class Transform2D
-    {
-    public:
+class Transform2D
+{
+public:
         /// \brief Create an identity transformation
-        Transform2D();
+  Transform2D();
 
         /// \brief create a transformation that is a pure translation
         /// \param trans - the vector by which to translate
-        explicit Transform2D(Vector2D trans);
+  explicit Transform2D(Vector2D trans);
 
         /// \brief create a pure rotation
         /// \param radians - angle of the rotation, in radians
-        explicit Transform2D(double radians);
+  explicit Transform2D(double radians);
 
         /// \brief Create a transformation with a translational and rotational
         /// component
         /// \param trans - the translation
         /// \param radians - the rotation, in radians
-        Transform2D(Vector2D trans, double radians);
+  Transform2D(Vector2D trans, double radians);
 
         /// \brief apply a transformation to a 2D Point
         /// \param p the point to transform
         /// \return a point in the new coordinate system
-        Point2D operator()(Point2D p) const;
+  Point2D operator()(Point2D p) const;
 
         /// \brief apply a transformation to a 2D Vector
         /// \param v - the vector to transform
         /// \return a vector in the new coordinate system
-        Vector2D operator()(Vector2D v) const;
+  Vector2D operator()(Vector2D v) const;
 
         /// \brief apply a transformation to a Twist2D (e.g. using the adjoint)
         /// \param v - the twist to transform
         /// \return a twist in the new coordinate system
-        Twist2D operator()(Twist2D v) const;
+  Twist2D operator()(Twist2D v) const;
 
         /// \brief invert the transformation
         /// \return the inverse transformation.
-        Transform2D inv() const;
+  Transform2D inv() const;
 
         /// \brief compose this transform with another and store the result
         /// in this object
         /// \param rhs - the first transform to apply
         /// \return a reference to the newly transformed operator
-        Transform2D & operator*=(const Transform2D & rhs);
+  Transform2D & operator*=(const Transform2D & rhs);
 
         /// \brief the translational component of the transform
         /// \return the x,y translation
-        Vector2D translation() const;
+  Vector2D translation() const;
 
         /// \brief get the angular displacement of the transform
         /// \return the angular displacement, in radians
-        double rotation() const;
+  double rotation() const;
 
         /// \brief Integrate a twist for one time unit
         /// \param tw Twist2D object
-        Transform2D integrate_twist(Twist2D & tw);
+  Transform2D integrate_twist(Twist2D & tw);
 
-    private:
-        double theta_;
-        Vector2D trans_;
-    };
+private:
+  double theta_;
+  Vector2D trans_;
+};
 
     /// \brief Multiply a twist by a scalar
     /// \returns the multiplied Twist2D
-    Twist2D operator*(Twist2D tw, const double s);
+Twist2D operator*(Twist2D tw, const double s);
 
     /// \brief Mulitply a twist by a scalar
-    Twist2D& operator*=(Twist2D& tw, const double s);
+Twist2D & operator*=(Twist2D & tw, const double s);
 
     /// \brief Read a transformation from stdin
     /// Should be able to read input either as:
@@ -116,14 +116,14 @@ namespace turtlelib
     ///  "{<angle> [<unit>], <x>, <y>}" (as output by std::format)
     ///  [<unit>] is optional and can be any string without spaces that starts with a d for deg or r for rad
     ///  If [<unit>] is omitted, assume the unit is radians
-    std::istream & operator>>(std::istream & is, Transform2D & tf);
+std::istream & operator>>(std::istream & is, Transform2D & tf);
 
     /// \brief multiply two transforms together, returning their composition
     /// \param lhs - the left hand operand
     /// \param rhs - the right hand operand
     /// \return the composition of the two transforms
     /// HINT: This function should be implemented in terms of *=
-    Transform2D operator*(Transform2D lhs, const Transform2D & rhs);
+Transform2D operator*(Transform2D lhs, const Transform2D & rhs);
 
 }
 
@@ -140,43 +140,41 @@ namespace turtlelib
 template<class CharT>
 struct std::formatter<turtlelib::Transform2D, CharT>
 {
-    std::formatter<double, CharT> double_formatter;
-    bool unit = false;
-    bool rad = true;
+  std::formatter<double, CharT> double_formatter;
+  bool unit = false;
+  bool rad = true;
     // template<typename FormatContext>
-    constexpr auto parse(auto& ctx)
-    {
+  constexpr auto parse(auto & ctx)
+  {
     auto it = ctx.begin();
     auto end = ctx.end();
 
     // Empty spec: "{}"
     while(it != end && *it != '}') {
-        if(*it == 'D' || *it == 'd') {
-            unit = true;
-            rad = false;
-        }
-        else if (*it == 'R' || *it == 'r') {
-            unit = true;
-            rad = true;
-        }
-        ++it;
+      if(*it == 'D' || *it == 'd') {
+        unit = true;
+        rad = false;
+      } else if (*it == 'R' || *it == 'r') {
+        unit = true;
+        rad = true;
+      }
+      ++it;
     }
     return it;
-    }
+  }
 
-    auto format(const turtlelib::Transform2D& T, auto & ctx) const{
-        turtlelib::Vector2D v = T.translation();
-        double theta = T.rotation();
-        if(unit && rad==false){
-            return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
-        }
-        else if(unit && rad){
-            return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
-        }
-        else{
-            return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
-        }
+  auto format(const turtlelib::Transform2D & T, auto & ctx) const
+  {
+    turtlelib::Vector2D v = T.translation();
+    double theta = T.rotation();
+    if(unit && rad == false) {
+      return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
+    } else if(unit && rad) {
+      return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
+    } else {
+      return std::format_to(ctx.out(), "{{<{}> degrees, <{}>, <{}>}}", theta, v.x, v.y);
     }
+  }
 };
 
 // /// \brief print the Twist2D as "<w [<unit>], x, y>"
@@ -190,36 +188,35 @@ struct std::formatter<turtlelib::Transform2D, CharT>
 template<class CharT>
 struct std::formatter<turtlelib::Twist2D, CharT>
 {
-    std::formatter<double, CharT> double_formatter;
-    bool deg = false;
-    bool unit = false;
-    constexpr auto parse(auto & ctx) {
-        auto it = ctx.begin();
-        auto end = ctx.end();
-        while (it != end && *it != '}') {
-            if (*it == 'D' || *it == 'd') {
+  std::formatter<double, CharT> double_formatter;
+  bool deg = false;
+  bool unit = false;
+  constexpr auto parse(auto & ctx)
+  {
+    auto it = ctx.begin();
+    auto end = ctx.end();
+    while (it != end && *it != '}') {
+      if (*it == 'D' || *it == 'd') {
                 // Set unit for formater:
-                deg = true;
-                unit = true;
-            }
-            else if (*it == 'R' || *it == 'r') {
-                deg = false;
-                unit = true;
-            }
-            ++it;
-        }
-        return it;
+        deg = true;
+        unit = true;
+      } else if (*it == 'R' || *it == 'r') {
+        deg = false;
+        unit = true;
+      }
+      ++it;
     }
-    auto format(const turtlelib::Twist2D & tw, auto & fmt_ctx) const {
-        if (deg && unit) {
-            return std::format_to(fmt_ctx.out(), "<{} deg/s, {}, {}>", tw.omega, tw.x, tw.y);
-        }
-        else if (deg == false && unit){
-            return std::format_to(fmt_ctx.out(), "<{} rad/s, {}, {}>", tw.omega, tw.x, tw.y);
-        }
-        else {
-            return std::format_to(fmt_ctx.out(), "<{}, {}, {}>", tw.omega, tw.x, tw.y);
-        }
+    return it;
+  }
+  auto format(const turtlelib::Twist2D & tw, auto & fmt_ctx) const
+  {
+    if (deg && unit) {
+      return std::format_to(fmt_ctx.out(), "<{} deg/s, {}, {}>", tw.omega, tw.x, tw.y);
+    } else if (deg == false && unit) {
+      return std::format_to(fmt_ctx.out(), "<{} rad/s, {}, {}>", tw.omega, tw.x, tw.y);
+    } else {
+      return std::format_to(fmt_ctx.out(), "<{}, {}, {}>", tw.omega, tw.x, tw.y);
     }
+  }
 };
 #endif

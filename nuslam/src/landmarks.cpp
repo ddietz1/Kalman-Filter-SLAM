@@ -51,25 +51,15 @@ public:
     // Create publishers
     marker_pub_ = this->create_publisher<visualization_msgs::msg::Marker>("landmarks", qos);
 
-    landmark_arr_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("/real_sensor", qos);
+    landmark_arr_pub_ = this->create_publisher<visualization_msgs::msg::MarkerArray>("/real_sensor",
+      qos);
     // Create subscribers
-
     // Get data from 2D laser scan
     laser_sub_ = this->create_subscription<sensor_msgs::msg::LaserScan>(
         "laser_scan",
         qos_best,
         std::bind(&landmarks::laser_cb, this, std::placeholders::_1)
     );
-    // Create broadcasters
-
-    // Create listeners
-
-    // Create services
-
-    // Create clients
-
-    // Create timers
-
 
     create_angles();
   }
@@ -117,8 +107,7 @@ private:
     points = create_points(distances);
 
     // loop through points
-    for (size_t i = 0; i < points.size(); i++)
-    {
+    for (size_t i = 0; i < points.size(); i++) {
       if (!last_point_flag_) {
         last_point_ = {points[i].x, points[i].y};
         last_point_flag_ = true;
@@ -126,15 +115,13 @@ private:
 
       // compute distance to last point
       /// \todo Make this a function in circle_alg.cpp
-      auto dist = sqrt(std::pow(points[i].x - last_point_.x, 2) + std::pow(points[i].y - last_point_.y, 2));
-      if (dist < 0.2)
-      {
+      auto dist = sqrt(std::pow(points[i].x - last_point_.x,
+        2) + std::pow(points[i].y - last_point_.y, 2));
+      if (dist < 0.2) {
         if (cluster_num_ < (int)clustered_points_.size()) {
           clustered_points_[cluster_num_].push_back(points[i]);
         }
-      }
-      else
-      {
+      } else {
         cluster_num_ += 1;
       }
 
@@ -156,26 +143,23 @@ private:
         if (result.has_value()) {
           auto circle = result.value();
         // END CITATION
-          RCLCPP_INFO(this->get_logger(), "Center x is: %f Center y is: %f Radius is: %f", circle.center.x,
+          RCLCPP_INFO(this->get_logger(), "Center x is: %f Center y is: %f Radius is: %f",
+            circle.center.x,
             circle.center.y, circle.radius);
         // Publish markers for each landmark
-        publish_landmarks(circle);
+          publish_landmarks(circle);
 
         // Add circle to array
-        circles.push_back(circle);
-        }
-        else
-        {
+          circles.push_back(circle);
+        } else {
           RCLCPP_INFO(this->get_logger(), "Circle fit failed (nullopt)");
         }
-      }
-      else
-      {
+      } else {
         RCLCPP_INFO(this->get_logger(), "This is NOT a circle");
       }
     }
 
-    RCLCPP_INFO(this->get_logger(), "Circle array size is %d", circles.size());
+    RCLCPP_INFO(this->get_logger(), "Circle array size is %ld", circles.size());
     publish_landmark_arr(circles);
 
   }
@@ -185,7 +169,7 @@ private:
   std::vector<Point2D> create_points(const std::vector<float> distances)
   {
     std::vector<Point2D> points;
-    for (size_t i = 0; i < distances.size(); i ++) {
+    for (size_t i = 0; i < distances.size(); i++) {
       auto x = distances[i] * std::cos(angles_[i]);
       auto y = distances[i] * std::sin(angles_[i]);
       Point2D p{x, y};
@@ -237,8 +221,7 @@ private:
     // Create Marker Array
     visualization_msgs::msg::MarkerArray circle_arr;
     auto stamp = this->get_clock()->now();
-    for (size_t i = 0; i < circles.size(); i++)
-    {
+    for (size_t i = 0; i < circles.size(); i++) {
       visualization_msgs::msg::Marker marker;
       marker.header.frame_id = robot_frame_; // green/base_link
       marker.ns = "/real_sensor_data";
@@ -265,7 +248,7 @@ private:
 
       circle_arr.markers.push_back(marker);
     }
-  landmark_arr_pub_->publish(circle_arr);
+    landmark_arr_pub_->publish(circle_arr);
   }
 };
 

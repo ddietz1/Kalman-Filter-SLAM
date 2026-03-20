@@ -101,9 +101,9 @@ if(BUILD_TESTING)
   find_package(Catch2 3 REQUIRED)
 
   add_executable(nuslam_tests
-            tests/circle_tests.cpp
-            src/circle_algorithm.cpp
-    )
+    tests/circle_tests.cpp
+    src/circle_algorithm.cpp
+  )
 
   target_compile_features(nuslam_tests PUBLIC cxx_std_20)
   target_include_directories(nuslam_tests PUBLIC
@@ -112,9 +112,9 @@ if(BUILD_TESTING)
   ${ARMADILLO_INCLUDE_DIRS}
   )
   target_link_libraries(nuslam_tests
-          turtlelib::turtlelib
-          Catch2::Catch2WithMain
-          ${ARMADILLO_LIBRARIES}
+    turtlelib::turtlelib
+    Catch2::Catch2WithMain
+    ${ARMADILLO_LIBRARIES}
   )
 
   add_test(NAME nuslam_tests COMMAND nuslam_tests)

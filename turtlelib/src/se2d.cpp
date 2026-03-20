@@ -11,95 +11,97 @@ using turtlelib::Transform2D;
 using turtlelib::Twist2D;
 using turtlelib::Point2D;
 
-namespace turtlelib {std::istream & operator>>(std::istream & is, Twist2D & tw)
+namespace turtlelib
+{std::istream & operator>>(std::istream & is, Twist2D & tw)
 {
-    bool carrot = false;
-    bool deg = false;
-    if (is.peek() == '<') {
-        is.get();
-        carrot = true;
-    }
-    if (!(is >> tw.omega)) {
-        is.setstate(std::ios::failbit);
-        return is;
-    }
-    // Citation [4]
-    is >> std::ws;  // skip whitespace
-    // This should take care of the comma as well
-    if (is.peek() == 'r') {
-        is.get();
-        while (!(std::isspace(is.peek()))) {
-            is.get();
-        }
-    }
-    // End Citation
-    else if (is.peek() == 'd')
-    {
-        deg = true;
-        is.get();
-        while (!(std::isspace(is.peek()))) {
-            is.get();
-        }
-    }
-    if (is.peek() == ',') {
-        is.get();
-    }
-    if (!(is >> tw.x)) {
-        is.setstate(std::ios::failbit);
-        return is;
-    }
-    if (is.peek() == ',') {
-        is.get();
-    }
-    if (!(is >> tw.y)) {
-        is.setstate(std::ios::failbit);
-        return is;
-    }
-    if (carrot) {
-        if(!(is.peek() == '>')) {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        else {
-            is.get();
-        }
-    }
-    if (deg) {
-        // convert to radians
-        tw.omega = tw.omega * (std::numbers::pi / 180);
-    }
+  bool carrot = false;
+  bool deg = false;
+  if (is.peek() == '<') {
+    is.get();
+    carrot = true;
+  }
+  if (!(is >> tw.omega)) {
+    is.setstate(std::ios::failbit);
     return is;
+  }
+    // Citation [4]
+  is >> std::ws;    // skip whitespace
+    // This should take care of the comma as well
+  if (is.peek() == 'r') {
+    is.get();
+    while (!(std::isspace(is.peek()))) {
+      is.get();
+    }
+  }
+    // End Citation
+  else if (is.peek() == 'd') {
+    deg = true;
+    is.get();
+    while (!(std::isspace(is.peek()))) {
+      is.get();
+    }
+  }
+  if (is.peek() == ',') {
+    is.get();
+  }
+  if (!(is >> tw.x)) {
+    is.setstate(std::ios::failbit);
+    return is;
+  }
+  if (is.peek() == ',') {
+    is.get();
+  }
+  if (!(is >> tw.y)) {
+    is.setstate(std::ios::failbit);
+    return is;
+  }
+  if (carrot) {
+    if(!(is.peek() == '>')) {
+      is.setstate(std::ios::failbit);
+      return is;
+    } else {
+      is.get();
+    }
+  }
+  if (deg) {
+        // convert to radians
+    tw.omega = tw.omega * (std::numbers::pi / 180);
+  }
+  return is;
 }
 
 // ID Transform
-turtlelib::Transform2D::Transform2D() : theta_(0.0), trans_{0.0, 0.0} {};
+turtlelib::Transform2D::Transform2D()
+: theta_(0.0), trans_{0.0, 0.0} {}
 
 /// \brief create a transformation that is a pure translation
 /// \param trans - the vector by which to translate
-turtlelib::Transform2D::Transform2D(Vector2D trans) : theta_(0.0), trans_{trans.x, trans.y} {};
+turtlelib::Transform2D::Transform2D(Vector2D trans)
+: theta_(0.0), trans_{trans.x, trans.y} {}
 
 /// \brief create a pure rotation
 /// \param radians - angle of the rotation, in radians
-turtlelib::Transform2D::Transform2D(double radians) : theta_(radians), trans_{0.0, 0.0} {};
+turtlelib::Transform2D::Transform2D(double radians)
+: theta_(radians), trans_{0.0, 0.0} {}
 
 /// \brief Create a transformation with a translational and rotational
 /// component26
 /// \param trans - the translation
 /// \param radians - the rotation, in radians
 turtlelib::Transform2D::Transform2D(Vector2D trans, double radians)
-: theta_(radians), trans_{trans.x, trans.y} {};
+: theta_(radians), trans_{trans.x, trans.y} {}
 
 /// \brief apply a transformation to a 2D Point
 /// \param p the point to transform
 /// \return a point in the new coordinate system
 turtlelib::Point2D turtlelib::Transform2D::operator()(turtlelib::Point2D p) const
 {
-    const double cos = std::cos(theta_);
-    const double sin = std::sin(theta_);
-    return {
-        cos * p.x - sin * p.y + trans_.x,
-        sin * p.x + cos * p.y + trans_.y
-    };
+  const double cos = std::cos(theta_);
+  const double sin = std::sin(theta_);
+  return {
+    cos * p.x - sin * p.y + trans_.x,
+    sin * p.x + cos * p.y + trans_.y
+  };
 
 }
 
@@ -108,12 +110,12 @@ turtlelib::Point2D turtlelib::Transform2D::operator()(turtlelib::Point2D p) cons
 /// \return a vector in the new coordinate system
 turtlelib::Vector2D turtlelib::Transform2D::operator()(Vector2D v) const
 {
-    const double cos = std::cos(theta_);
-    const double sin = std::sin(theta_);
-    return {
-        cos * v.x - sin * v.y,
-        sin * v.x + cos * v.y
-    };
+  const double cos = std::cos(theta_);
+  const double sin = std::sin(theta_);
+  return {
+    cos * v.x - sin * v.y,
+    sin * v.x + cos * v.y
+  };
 }
 
 /// \brief apply a transformation to a Twist2D (e.g. using the adjoint)
@@ -122,68 +124,68 @@ turtlelib::Vector2D turtlelib::Transform2D::operator()(Vector2D v) const
 turtlelib::Twist2D turtlelib::Transform2D::operator()(Twist2D v) const
 {
     // construct the adjoint, 3x3 for SE2
-    const auto cos = std::cos(theta_);
-    const auto sin = std::sin(theta_);
-    const auto AdT21 = trans_.y;
-    const auto AdT22 = cos;
-    const auto AdT23 = -sin;
-    const auto AdT31 = -trans_.x;
-    const auto AdT32 = sin;
-    const auto AdT33 = cos;
+  const auto cos = std::cos(theta_);
+  const auto sin = std::sin(theta_);
+  const auto AdT21 = trans_.y;
+  const auto AdT22 = cos;
+  const auto AdT23 = -sin;
+  const auto AdT31 = -trans_.x;
+  const auto AdT32 = sin;
+  const auto AdT33 = cos;
     // Top row is 1, 0, 0
-    Twist2D new_v;
-    new_v.omega = v.omega;
-    new_v.x = v.omega * AdT21 + v.x * AdT22 + v.y * AdT23;
-    new_v.y = v.omega * AdT31 + v.x * AdT32 + v.y * AdT33;
-    return {new_v};
+  Twist2D new_v;
+  new_v.omega = v.omega;
+  new_v.x = v.omega * AdT21 + v.x * AdT22 + v.y * AdT23;
+  new_v.y = v.omega * AdT31 + v.x * AdT32 + v.y * AdT33;
+  return {new_v};
 }
 
-Twist2D& operator*=(Twist2D& tw, const double s)
+Twist2D & operator*=(Twist2D & tw, const double s)
 {
-    tw.x *= s;
-    tw.y *= s;
-    tw.omega *= s;
-    return tw;
+  tw.x *= s;
+  tw.y *= s;
+  tw.omega *= s;
+  return tw;
 }
 
 Twist2D operator*(Twist2D tw, const double s)
 {
-    return tw *= s;
+  return tw *= s;
 }
 
 Transform2D Transform2D::integrate_twist(Twist2D & tw)
 {
     /// Use formula from Modern Robotics
     // Start by setting up ID transform
-    bool pure_trans = false;
+  bool pure_trans = false;
     // Need to get Tdot
     // Using equation T_dot * T_inv = Twist
-    if (tw.omega < 1e-6) {
-        pure_trans = true;
-    }
-    if (pure_trans) {
+  if (tw.omega < 1e-6) {
+    pure_trans = true;
+  }
+  if (pure_trans) {
         // Set up the Transform
-        Transform2D T({tw.x, tw.y}); // one time unit so vel = pos
-        return T;
-    }
-    else {
-        Point2D p{};
-        p.x = (std::sin(tw.omega) / tw.omega) * tw.x - ((1 - std::cos(tw.omega)) / tw.omega) * tw.y;
-        p.y = (std::sin(tw.omega) / tw.omega) * tw.y + ((1 - std::cos(tw.omega)) / tw.omega) * tw.x;
-        Transform2D T({p.x, p.y}, tw.omega);
-        return T;
-    }
+    Transform2D T({tw.x, tw.y});     // one time unit so vel = pos
+    return T;
+  } else {
+    Point2D p{};
+    p.x = (std::sin(tw.omega) / tw.omega) * tw.x - ((1 - std::cos(tw.omega)) / tw.omega) * tw.y;
+    p.y = (std::sin(tw.omega) / tw.omega) * tw.y + ((1 - std::cos(tw.omega)) / tw.omega) * tw.x;
+    Transform2D T({p.x, p.y}, tw.omega);
+    return T;
+  }
 }
 
 /// \brief invert the transformation
 /// \return the inverse transformation.
 turtlelib::Transform2D turtlelib::Transform2D::inv() const
 {
-    const auto cos = std::cos(theta_);
-    const auto sin = std::sin(theta_);
-    Vector2D inv_translation = {(-cos * trans_.x - sin * trans_.y), (sin * trans_.x - cos * trans_.y)};
-    double inv_theta = -theta_;
-    return {inv_translation, inv_theta};
+  const auto cos = std::cos(theta_);
+  const auto sin = std::sin(theta_);
+  Vector2D inv_translation = {(-cos * trans_.x - sin * trans_.y),
+    (sin * trans_.x - cos * trans_.y)};
+  double inv_theta = -theta_;
+  return {inv_translation, inv_theta};
 }
 
 /// \brief compose this transform with another and store the result
@@ -192,22 +194,22 @@ turtlelib::Transform2D turtlelib::Transform2D::inv() const
 /// \return a reference to the newly transformed operator
 turtlelib::Transform2D & turtlelib::Transform2D::operator*=(const Transform2D & rhs)
 {
-    const auto cos = std::cos(theta_);
-    const auto sin = std::sin(theta_);
+  const auto cos = std::cos(theta_);
+  const auto sin = std::sin(theta_);
 
     // Rotational component first
-    Vector2D rhs_rotated{
-        cos * rhs.trans_.x - sin * rhs.trans_.y,
-        sin * rhs.trans_.x + cos * rhs.trans_.y
-    };
+  Vector2D rhs_rotated{
+    cos * rhs.trans_.x - sin * rhs.trans_.y,
+    sin * rhs.trans_.x + cos * rhs.trans_.y
+  };
 
     // Translational component second
-    trans_.x += rhs_rotated.x;
-    trans_.y += rhs_rotated.y;
-    theta_ += rhs.theta_;
+  trans_.x += rhs_rotated.x;
+  trans_.y += rhs_rotated.y;
+  theta_ += rhs.theta_;
 
     // Citation [4]
-    return *this;
+  return *this;
     // End Citation
 }
 /// \brief multiply two transforms together, returning their composition
@@ -217,150 +219,139 @@ turtlelib::Transform2D & turtlelib::Transform2D::operator*=(const Transform2D & 
 /// HINT: This function should be implemented in terms of *=
 Transform2D operator*(Transform2D lhs, const Transform2D & rhs)
 {
-    lhs *= rhs;
-    return lhs;
+  lhs *= rhs;
+  return lhs;
 }
 
 /// \brief the translational component of the transform
 /// \return the x,y translation
 turtlelib::Vector2D turtlelib::Transform2D::translation() const
 {
-    return trans_;
+  return trans_;
 }
 
 /// \brief get the angular displacement of the transform
 /// \return the angular displacement, in radians
 double turtlelib::Transform2D::rotation() const
 {
-    return theta_;
+  return theta_;
 }
 
 std::istream & operator>>(std::istream & is, Transform2D & tf)
 {
-    bool brace = false;
-    bool rad = true;
-    Vector2D v;
-    double theta = 0.0;
-    if (is.peek() == '{') {
-        brace = true;
+  bool brace = false;
+  bool rad = true;
+  Vector2D v;
+  double theta = 0.0;
+  if (is.peek() == '{') {
+    brace = true;
+    is.get();
+  }
+  if (brace == false) {
+    if(!(is >> theta)) {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    is >> std::ws;
+    if (is.peek() == 'r' || is.peek() == 'R') {
+      while (!(std::isspace(is.peek()))) {
         is.get();
-    }
-    if (brace == false) {
-        if(!(is >> theta)) {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        is >> std::ws;
-        if (is.peek() == 'r' || is.peek() == 'R') {
-        while (!(std::isspace(is.peek()))) {
-            is.get();
-        }
-        }
-        else if (is.peek() == 'd' || is.peek() == 'D') {
-            rad = false;
-            while (!(std::isspace(is.peek()))) {
-            is.get();
-        }
-        is >> std::ws;
-        }
-        if (!(is >> v.x)) {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        is >> std::ws;
-        if (!(is >> v.y)) {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-    }
-    else if (brace == true) {
-        if (is.peek() == '<') {
-            is.get();
-        }
-        else {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (!(is >> theta)) {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (is.peek() == '>') {
-            is.get();
-        }
-        else {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        is >> std::ws;
-        if (is.peek() == 'r' || is.peek() == 'R') {
-        while (!(std::isspace(is.peek()))) {
-            is.get();
-        }
-        }
-        else if (is.peek() == 'd' || is.peek() == 'D') {
-            rad = false;
-            while (!(std::isspace(is.peek()))) {
-            is.get();
-        }
-        }
-        is >> std::ws;
-        if (is.peek() == '<') {
-            is.get();
-        }
-        else {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (!(is >> v.x)) {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (is.peek() == '>') {
-            is.get();
-        }
-        else {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (is.peek() == ',') {
-            is.get();
-        }
-        else {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        is >> std::ws;
-        if (is.peek() == '<') {
-            is.get();
-        }
-        else {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (!(is >> v.y)) {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (is.peek() == '>') {
-            is.get();
-        }
-        else {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
-        if (is.peek() == '}') {
+      }
+    } else if (is.peek() == 'd' || is.peek() == 'D') {
+      rad = false;
+      while (!(std::isspace(is.peek()))) {
         is.get();
-        }
-        else {
-            is.setstate(std::ios::failbit);
-            return is;
-        }
+      }
+      is >> std::ws;
     }
-    if (rad == false) {
-        theta = theta * (std::numbers::pi / 180);
+    if (!(is >> v.x)) {
+      is.setstate(std::ios::failbit);
+      return is;
     }
-    tf = turtlelib::Transform2D(turtlelib::Vector2D{v.x, v.y}, theta);
-    return is;
+    is >> std::ws;
+    if (!(is >> v.y)) {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+  } else if (brace == true) {
+    if (is.peek() == '<') {
+      is.get();
+    } else {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    if (!(is >> theta)) {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    if (is.peek() == '>') {
+      is.get();
+    } else {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    is >> std::ws;
+    if (is.peek() == 'r' || is.peek() == 'R') {
+      while (!(std::isspace(is.peek()))) {
+        is.get();
+      }
+    } else if (is.peek() == 'd' || is.peek() == 'D') {
+      rad = false;
+      while (!(std::isspace(is.peek()))) {
+        is.get();
+      }
+    }
+    is >> std::ws;
+    if (is.peek() == '<') {
+      is.get();
+    } else {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    if (!(is >> v.x)) {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    if (is.peek() == '>') {
+      is.get();
+    } else {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    if (is.peek() == ',') {
+      is.get();
+    } else {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    is >> std::ws;
+    if (is.peek() == '<') {
+      is.get();
+    } else {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    if (!(is >> v.y)) {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    if (is.peek() == '>') {
+      is.get();
+    } else {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+    if (is.peek() == '}') {
+      is.get();
+    } else {
+      is.setstate(std::ios::failbit);
+      return is;
+    }
+  }
+  if (rad == false) {
+    theta = theta * (std::numbers::pi / 180);
+  }
+  tf = turtlelib::Transform2D(turtlelib::Vector2D{v.x, v.y}, theta);
+  return is;
 }
 }

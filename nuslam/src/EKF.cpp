@@ -29,8 +29,6 @@ EKF::EKF(Transform2D T, int state_size, double Q_val, double R_val, int num_obs,
     // Initialize P_mat
   P_mat_.submat(3, 3, state_size - 1, state_size - 1) =
     arma::eye(2 * num_obs, 2 * num_obs) * 1e6;   // Initialize P_mat with large values to avoid singularity
-
-  std::ofstream log("/tmp/ekf_debug.txt", std::ios::trunc);
 }
 
 void EKF::predict(const Twist2D tw)
@@ -118,9 +116,6 @@ void EKF::correct(int id, double r, double phi)
   // END CITATION
 
   // Compute Kalman Gain
-  // arma::mat K_gain {3, 2, arma::fill::zeros}; // Kalman gain
-  /// \todo This is too computationally expensive, switch this out for a class
-  /// That only calculates the sections of the matrix that are non zero
   arma::mat K_gain = P_mat_ * H_mat.t() * (H_mat * P_mat_ * H_mat.t() + R_).i();   // Kalman gain
 
   arma::vec innovation = z - z_hat;
@@ -137,15 +132,13 @@ void EKF::correct(int id, double r, double phi)
 
 void EKF::correct_unknown(double r, double phi)
 {
-  std::ofstream log("/tmp/ekf_debug.txt", std::ios::app);
   if (id_to_index_.size() >= (size_t)num_obs_) {
-      return;
+    return;
   }
   int lx_idx, ly_idx, index;
   auto min_dist = threshold;
 
   index = id_to_index_.size();
-  log << "index" << index << "\n";
   lx_idx = 3 + 2 * index;
   ly_idx = lx_idx + 1;
   int best_k = lx_idx;
@@ -157,11 +150,10 @@ void EKF::correct_unknown(double r, double phi)
   robot_state_[ly_idx] = robot_state_[1] + r * std::sin(phi + robot_state_[2]);
 
   // Locate the closest landmark in the state vector
-  for (size_t k = 3; k < (size_t)lx_idx; k+=2)
-  {
+  for (size_t k = 3; k < (size_t)lx_idx; k += 2) {
     H_mat.zeros();
     auto dx = robot_state_[k] - robot_state_[0];
-    auto dy = robot_state_[k+1] - robot_state_[1];
+    auto dy = robot_state_[k + 1] - robot_state_[1];
     auto dist_squared = dx * dx + dy * dy;
     auto dist = sqrt(dist_squared);
     arma::vec z = {r, phi};
@@ -176,9 +168,9 @@ void EKF::correct_unknown(double r, double phi)
 
     // Landmark columns
     H_mat(0, k) = dx / dist;
-    H_mat(0, k+1) = dy / dist;
+    H_mat(0, k + 1) = dy / dist;
     H_mat(1, k) = -dy / dist_squared;
-    H_mat(1, k+1) = dx / dist_squared;
+    H_mat(1, k + 1) = dx / dist_squared;
 
     // Compute the covariance
     auto psi = H_mat * P_mat_ * H_mat.t() + R_;
@@ -191,9 +183,7 @@ void EKF::correct_unknown(double r, double phi)
     auto M_dist = as_scalar(innovation.t() * psi.i() * innovation);
 
     // Check if landmark distance with within Mahalonobic distance threshold
-    log << "k=" << k << " M_dist=" << M_dist << " threshold=" << threshold << "\n";
-    if (M_dist < min_dist)
-    {
+    if (M_dist < min_dist) {
       min_dist = M_dist;
 
       best_k = k;
@@ -201,16 +191,12 @@ void EKF::correct_unknown(double r, double phi)
   }
 
   // Check if the smallest distance threshold is the new landmark
-  if (best_k == lx_idx)
-  {
+  if (best_k == lx_idx) {
     // Only add if it has been seen consistently
     landmark_counts_[index]++;
-    if (landmark_counts_[index] >= 5)
-    {
+    if (landmark_counts_[index] >= 5) {
       // Add new landmark to the map
       id_to_index_[index] = index;
-      log << "Getting new landmark" << "\n";
-      log.close();
       landmark_counts_.erase(index);
     }
   }

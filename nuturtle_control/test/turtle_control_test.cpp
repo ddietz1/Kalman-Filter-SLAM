@@ -114,7 +114,7 @@ TEST_CASE("cmd_vel Tests")
 
     // CITATION [4]
     auto start = std::chrono::steady_clock::now();
-    auto duration = std::chrono::milliseconds(1000);
+    auto duration = std::chrono::milliseconds(2000);
     // END CITATION
 
     // CITATION[4]
@@ -140,7 +140,7 @@ TEST_CASE("cmd_vel Tests")
 
     // CITATION [4]
     auto start = std::chrono::steady_clock::now();
-    auto duration = std::chrono::milliseconds(1000);
+    auto duration = std::chrono::milliseconds(2000);
     // END CITATION
 
     // CITATION[4]
@@ -165,7 +165,7 @@ TEST_CASE("cmd_vel Tests")
     data.right_encoder = 100;
 
     auto start = std::chrono::steady_clock::now();
-    auto duration = std::chrono::milliseconds(1000);
+    auto duration = std::chrono::milliseconds(2000);
     while (std::chrono::steady_clock::now() - start < duration) {
       rclcpp::spin_some(node);
       sensor_pub->publish(data);

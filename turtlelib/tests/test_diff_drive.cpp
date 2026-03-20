@@ -90,8 +90,8 @@ TEST_CASE("Following an arc")
         Vector2D trans = new_config.translation();
         double theta = new_config.rotation();
 
-        REQUIRE_THAT(trans.x, Catch::Matchers::WithinAbs(-3*(1 - std::cos(1.0)), 1e-6));
-        REQUIRE_THAT(trans.y, Catch::Matchers::WithinAbs(3*std::sin(1.0), 1e-6));
+        REQUIRE_THAT(trans.x, Catch::Matchers::WithinAbs(-3 * (1 - std::cos(1.0)), 1e-6));
+        REQUIRE_THAT(trans.y, Catch::Matchers::WithinAbs(3 * std::sin(1.0), 1e-6));
         REQUIRE_THAT(theta, Catch::Matchers::WithinAbs((std::numbers::pi / 2) + 1.0, 1e-6));
     }
 
@@ -104,8 +104,8 @@ TEST_CASE("Following an arc")
         Vector2D trans = new_config.translation();
         double theta = new_config.rotation();
 
-        REQUIRE_THAT(trans.x, Catch::Matchers::WithinAbs((5.0/3.0)*(1 - std::cos(1.5)), 1e-6));
-        REQUIRE_THAT(trans.y, Catch::Matchers::WithinAbs((5.0/3.0)*std::sin(1.5), 1e-6));
+        REQUIRE_THAT(trans.x, Catch::Matchers::WithinAbs((5.0 / 3.0) * (1 - std::cos(1.5)), 1e-6));
+        REQUIRE_THAT(trans.y, Catch::Matchers::WithinAbs((5.0 / 3.0) * std::sin(1.5), 1e-6));
         REQUIRE_THAT(theta, Catch::Matchers::WithinAbs((std::numbers::pi / 2) - 1.5, 1e-6));
     }
 }

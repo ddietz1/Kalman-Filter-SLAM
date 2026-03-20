@@ -31,7 +31,7 @@ TEST_CASE("Read a Transform2D in the proper format") { // Derek, Dietz
     Vector2D trans = tf.translation();
     double angle1 = tf2.rotation();
     Vector2D trans1 = tf2.translation();
-    
+
     REQUIRE_THAT(angle, Catch::Matchers::WithinAbs(3.0 * std::numbers::pi / 180, 1e-6));
     REQUIRE_THAT(trans.x, Catch::Matchers::WithinAbs(2.0, 1e-6));
     REQUIRE_THAT(trans.y, Catch::Matchers::WithinAbs(4.0, 1e-6));
@@ -129,7 +129,7 @@ TEST_CASE("Test Transform multiplication", "[Transform]") { // Derek, Dietz
 
     REQUIRE_THAT(v.x, Catch::Matchers::WithinAbs(-3.0, 1e-6));
     REQUIRE_THAT(v.y, Catch::Matchers::WithinAbs(-1.0, 1e-6));
-    REQUIRE_THAT(angle, Catch::Matchers::WithinRel(3*std::numbers::pi / 2, 1e-6));
+    REQUIRE_THAT(angle, Catch::Matchers::WithinRel(3 * std::numbers::pi / 2, 1e-6));
 }
 
 TEST_CASE("Apply a Transform to a 2D vector", "[Transform]") { // Derek, Dietz

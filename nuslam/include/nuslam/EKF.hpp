@@ -18,7 +18,9 @@ public:
   /// \param Q_val      Noise value
   /// \param R_val      Noise value
   /// \param num_obs    Total number of landmarks for the state to track
-  EKF(const Transform2D T, int state_size_, double Q_val, double R_val, int num_obs, double threshold);
+  EKF(
+    const Transform2D T, int state_size_, double Q_val, double R_val, int num_obs,
+    double threshold);
 
   /// \brief Prediction function: updates the robot state and covariance matrix based for a given twist
   /// \param tw Twist2D object

@@ -126,7 +126,7 @@ TEST_CASE("Vector Multiplicaiton", "[Vector2D]") {
 TEST_CASE("Dot product of two vectors", "[Vector2D]") {
     Vector2D v1{1.0, 1.5};
     Vector2D v2{2.0, 1.0};
-    double d = dot(v1,v2);
+    double d = dot(v1, v2);
 
     REQUIRE_THAT(d, Catch::Matchers::WithinAbs(3.5, 1e-6));
 }
