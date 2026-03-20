@@ -13,4 +13,20 @@ As you can see below, the behavior of the SLAM estimation is very dependent on t
 
 # Example run with more noise input.
 <img width="1262" height="874" alt="Screenshot from 2026-03-03 14-03-59" src="https://github.com/user-attachments/assets/a858299d-9099-4fed-877d-0d16962ada3b" />
+<img width="1260" height="883" alt="Screenshot from 2026-03-20 00-18-36" src="https://github.com/user-attachments/assets/01ff965f-b20e-4544-9138-15dbbf19ecb3" />
 
+## Pose Error
+
+The robot was driven in a closed loop and returned near its starting position.
+Final pose error was measured by comparing `red/base_footprint` (ground truth)
+against the odometry and SLAM estimates.
+
+| Metric                  | Odometry (blue) | SLAM (green) |
+|-------------------------|-----------------|--------------|
+| Translation error (m)   | 0.119           | 0.008        |
+| Heading error (rad)     | 0.069           | 0.001        |
+| Heading error (degrees) | 3.95°           | 0.07°        |
+
+The EKF SLAM estimate reduced translation error by **93%** and heading error
+by **99%** compared to odometry alone, demonstrating effective drift correction
+through landmark-based state estimation.
