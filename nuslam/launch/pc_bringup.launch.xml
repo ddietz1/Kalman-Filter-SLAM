@@ -6,7 +6,7 @@
     <env name="TURTLEBOT3_MODEL" value="burger"/>
   </node>
 
-  <node pkg="rviz2" exec="rviz2" args="-d $(find-pkg-share nusim)/config/nusim_sim_SLAM.rviz" on_exit="shutdown"/>
+  <!-- <node pkg="rviz2" exec="rviz2" args="-d $(find-pkg-share nusim)/config/nusim_sim_SLAM.rviz" on_exit="shutdown"/> -->
 
   <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml" >
     <arg name="use_rviz" value="false" />
@@ -24,8 +24,9 @@
     <arg name="use_rviz" value="false"/>
     <arg name="draw_only" value="true"/>
     <arg name="nusim_name" value="nuwalls"/>
+    <arg name="rviz_config" value="nusim_sim_SLAM"/>
   </include>
-  <node pkg="nuturtle_control" exec="turtle_control" name="nuwalls" >
+  <node pkg="nuturtle_control" exec="turtle_control" >
     <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
     <remap from="joint_states" to="blue/joint_states"/>
   </node>
@@ -40,7 +41,7 @@
   </node>
 
   <node pkg="nuslam" exec="landmarks">
-    <param name="robot_frame" value="green/base_link"/>
+    <param name="robot_frame" value="green/base_footprint"/>
     <remap from="laser_scan" to="scan"/>
   </node>
 
