@@ -8,6 +8,6 @@
     arena_y_length: 11.0
     obstacles.r: 0.3
     obstacles.z: 0.25
-    obstacles.x: [1.0, 2.0, -2.0, -1.6]
-    obstacles.y: [1.0, 2.5, -2.0, 1.5]
+    obstacles.x: [2.0, 1.0, 2.0, -2.0, -1.6]
+    obstacles.y: [-2.5, 1.0, 2.5, -2.0, 1.5]
 

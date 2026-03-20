@@ -1,0 +1,13 @@
+<launch>
+
+  <node pkg="tf2_ros" exec="static_transform_publisher"
+       args="--x 0 --y 0 --z 0 --qx 0 --qy 0 --qz 0 --qw 1 --frame-id nusim/world --child-frame-id map"/>
+
+  <node pkg="numsr_turtlebot" exec="numsr_turtlebot"/>
+
+  <include file="$(find-pkg-share hls_lfcd_lds_driver)/launch/hlds_laser.launch.py" >
+    <arg name="port" value="/dev/ttyUSB0"/>
+    <arg name="frame_id" value="green/base_scan"/>
+  </include>
+
+</launch>

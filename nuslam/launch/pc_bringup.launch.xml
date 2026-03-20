@@ -1,0 +1,58 @@
+<launch>
+  <node
+    pkg="teleop_twist_keyboard"
+    exec="teleop_twist_keyboard"
+    launch-prefix="xterm -e">
+    <env name="TURTLEBOT3_MODEL" value="burger"/>
+  </node>
+
+  <node pkg="rviz2" exec="rviz2" args="-d $(find-pkg-share nusim)/config/nusim_sim_SLAM.rviz" on_exit="shutdown"/>
+
+  <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml" >
+    <arg name="use_rviz" value="false" />
+    <arg name="use_jsp" value="false" />
+    <arg name="color" value="blue" />
+  </include>
+
+  <include file="$(find-pkg-share nuturtle_description)/launch/load_one.launch.xml">
+    <arg name="use_rviz" value="false" />
+    <arg name="use_jsp" value="false" />
+    <arg name="color" value="green" />
+  </include>
+
+  <include file="$(find-pkg-share nusim)/launch/nusim.launch.xml">
+    <arg name="use_rviz" value="false"/>
+    <arg name="draw_only" value="true"/>
+    <arg name="nusim_name" value="nuwalls"/>
+  </include>
+  <node pkg="nuturtle_control" exec="turtle_control" name="nuwalls" >
+    <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
+    <remap from="joint_states" to="blue/joint_states"/>
+  </node>
+
+  <node pkg="nuturtle_control" exec="odometry" >
+    <param name="wheel_left" value="wheel_left_joint"/>
+    <param name="wheel_right" value="wheel_right_joint"/>
+    <param name="odom_id" value="odom"/>
+    <param name="body_id" value="blue/base_footprint"/>
+    <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
+    <remap from="joint_states" to="blue/joint_states"/>
+  </node>
+
+  <node pkg="nuslam" exec="landmarks">
+    <param name="robot_frame" value="green/base_link"/>
+    <remap from="laser_scan" to="scan"/>
+  </node>
+
+  <node pkg="nuslam" exec="nuslam" >
+    <param name="map_id" value="map"/>
+    <!-- <param name="slam_body_id" value="green/base_footprint"/> -->
+    <param from="$(find-pkg-share nuturtle_description)/config/diff_params.yaml"/>
+    <param from="$(find-pkg-share nusim)/config/basic_world.yaml"/>
+    <param name="num_landmarks" value="20"/>
+    <param name="Mahalanobis_dist" value="5.0"/>
+    <param name="unknown_data_association" value="true"/>
+    <remap from="joint_states" to="blue/joint_states"/>
+    <!-- <remap from="/real_sensor" to="/slam_landmarks"/> -->
+  </node>
+</launch>

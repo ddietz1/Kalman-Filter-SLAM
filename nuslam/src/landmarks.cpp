@@ -36,15 +36,18 @@ public:
 
     this->declare_parameter<int>("num_landmarks", 20);
     this->declare_parameter<int>("angle_increment", 1);
+    this->declare_parameter<std::string>("robot_frame", "red/base_footprint");
     // Get parameters
 
     num_landmarks_ = this->get_parameter("num_landmarks").as_int();
     angle_increment_ = this->get_parameter("angle_increment").as_int();
+    robot_frame_ = this->get_parameter("robot_frame").as_string();
 
     clustered_landmarks_.resize(num_landmarks_);
     clustered_points_.resize(num_landmarks_);
     rclcpp::QoS qos(10);
     qos.transient_local();
+    auto qos_best = rclcpp::QoS(rclcpp::KeepLast(10)).best_effort();
     // Create publishers
     marker_pub_ = this->create_publisher<visualization_msgs::msg::Marker>("landmarks", qos);
 
@@ -54,7 +57,7 @@ public:
     // Get data from 2D laser scan
     laser_sub_ = this->create_subscription<sensor_msgs::msg::LaserScan>(
         "laser_scan",
-        10,
+        qos_best,
         std::bind(&landmarks::laser_cb, this, std::placeholders::_1)
     );
     // Create broadcasters
@@ -85,6 +88,7 @@ private:
   int angle_increment_;
   std::vector<float> angles_;
   std::vector<int> landmarks_;
+  std::string robot_frame_;
 
   // Set vector for number of landmarks to hold in the vector
   std::vector<std::vector<float>> clustered_landmarks_;
@@ -125,7 +129,9 @@ private:
       auto dist = sqrt(std::pow(points[i].x - last_point_.x, 2) + std::pow(points[i].y - last_point_.y, 2));
       if (dist < 0.2)
       {
-        clustered_points_[cluster_num_].push_back(points[i]);
+        if (cluster_num_ < (int)clustered_points_.size()) {
+          clustered_points_[cluster_num_].push_back(points[i]);
+        }
       }
       else
       {
@@ -203,7 +209,7 @@ private:
     marker.header.frame_id = "red/base_footprint";
     marker.ns = "sensor_data";
     marker.id = 130;
-    marker.header.stamp = rclcpp::Time(0);
+    marker.header.stamp = this->get_clock()->now();
 
     marker.type = visualization_msgs::msg::Marker::CYLINDER;
 
@@ -230,11 +236,11 @@ private:
   {
     // Create Marker Array
     visualization_msgs::msg::MarkerArray circle_arr;
-    auto stamp = rclcpp::Time(0);
+    auto stamp = this->get_clock()->now();
     for (size_t i = 0; i < circles.size(); i++)
     {
       visualization_msgs::msg::Marker marker;
-      marker.header.frame_id = "red/base_footprint";
+      marker.header.frame_id = robot_frame_; // green/base_link
       marker.ns = "/real_sensor_data";
       marker.id = i;
       marker.header.stamp = stamp;
