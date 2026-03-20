@@ -1,6 +1,6 @@
 ### NUSLAM package
 This package runs state estimation for a turtlebot3 in a simulated arena in Rviz using an Extended Kalman Filter.
-# Running SLAM
+# Running SLAM for known data association
 The nuslam package contains a launch file that will launch rviz, the nusim launch file, a teleop_twist_keyboard for moving the robots, launchfiles to visualize blue and green turtlebot3s(to visualize odometry and the estimated state from SLAM respectively), and the odometry, turtle_control, and slam ROS2 nodes. Significant remappings are coded into the launch file, these will need to be updated if running this package using a custom odometry node.
 
 Start the launch file:
@@ -13,7 +13,15 @@ As you can see below, the behavior of the SLAM estimation is very dependent on t
 
 # Example run with more noise input.
 <img width="1262" height="874" alt="Screenshot from 2026-03-03 14-03-59" src="https://github.com/user-attachments/assets/a858299d-9099-4fed-877d-0d16962ada3b" />
-<img width="1260" height="883" alt="Screenshot from 2026-03-20 00-18-36" src="https://github.com/user-attachments/assets/01ff965f-b20e-4544-9138-15dbbf19ecb3" />
+
+# Running SLAM for unknown data association
+For unknown data association, a different launch file is used that uses a circle fitting algorithm to identify landmarks in the environment. The EKF algorithm uses Mahalanobis distance to determine landmark association.
+Start the launch file:
+```bash
+ros2 launch nuslam unknown_data_assoc.launch.xml
+```
+## Full run in simulation with unknown data association
+<img width="1260" height="883" alt="Screenshot from 2026-03-20 00-18-36" src="https://github.com/user-attachments/assets/b93508f8-86b8-45ea-99cd-4a44951aed7a" />
 
 ## Pose Error
 
