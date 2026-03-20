@@ -15,7 +15,7 @@ As you can see below, the behavior of the SLAM estimation is very dependent on t
 <img width="1262" height="874" alt="Screenshot from 2026-03-03 14-03-59" src="https://github.com/user-attachments/assets/a858299d-9099-4fed-877d-0d16962ada3b" />
 
 # Running SLAM for unknown data association
-For unknown data association, a different launch file is used that uses a circle fitting algorithm to identify landmarks in the environment.
+For unknown data association, a different launch file is used that uses a circle fitting algorithm to identify landmarks in the environment. The EKF algorithm uses Mahalanobis distance to determine landmark association.
 Start the launch file:
 ```bash
 ros2 launch nuslam unknown_data_assoc.launch.xml
